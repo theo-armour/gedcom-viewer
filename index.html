@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="revised" content="2026-11-29 12:30">
+<meta name="revised" content="2026-11-29 14:00">
 <meta name="version" content="1.3.0">
 <title>GEDCOM Viewer</title>
 <link rel="icon" href="favicon.ico">
@@ -301,7 +301,7 @@ const WIKI = [
   'Alexander-Fyodorovich-Trepov-1862-1928||images/alexander-trepov.jpg',
   'Alexander-Sergeyevich-Kudashev-1872-1917||images/alexander-kudashev-1895.jpg',
   'Alice-Hathaway-Haskell-Burrage-1861-1947',
-  'Allison-Armour-1951-',
+  'Allison-Armour-1951',
   'Allison-Vincent-Armour-1863-1941||images/allison-armour.jpg',
   'Anastasia-Fyodorovna-Trepova-1849-1940||images/nieroth_anastasia_large.jpg',
   'Anne-Bell-Burrage-1890-1983||images/anne-burrage.jpg',
@@ -337,7 +337,7 @@ const WIKI = [
   'Nikolay-Danilovich-Kudashev-1784-1813||images/nikolay-kudashev.jpg',
   'Norman-Armour-Jr-1920-1978',
   'Norman-Armour-Sr-1887-1982||images/norman-armour.jpg',
-  'Norman-Theo-Armour-III-1947-',
+  'Norman-Theo-Armour-III-1947',
   'Olga-Ericovna-von-Pistohlkors-1888-1963|README-Olga-Ericovna-von-Pistohlkors-1888-1963.md',
   'Olga-Nikolaevna-Kudasheva-1840-1907',
   'Olga-Valerianovna-Paley-1865-1929|README-Olga-Valerianovna-Paley-1865-1929.md|images/1890s-olga-paley-portrait.jpg',
@@ -369,7 +369,7 @@ const WIKI = [
   'Nikolai-Antonovich-Horvat-1797-unknown',
   'Olga-Sergeyevna-Kudasheva-Pela-1926-unknown',
   'Olga-Vasilyevna-Meszaros-Karnovich-1826-1919',
-  'Sergio-Pela-1957-',
+  'Sergio-Pela-1957',
   'Valerian-Gavrilovich-Karnovich-1823-1891',
 ];
 
@@ -532,7 +532,8 @@ const byBirth = (a, b) => (a.birth || 9999) - (b.birth || 9999);
 
 const parseWiki = () => WIKI.map((row) => {
   const [folder, page, photo] = row.split('|');
-  const m = folder.match(/^(.*)-(\d{4})-(\d{4})?$/) || ['', folder, '', ''];
+  // Name-1859-1931, or Name-1951 for someone living
+  const m = folder.match(/^(.*?)-(\d{4})(?:-(\d{4}))?$/) || ['', folder, '', ''];
   return {
     folder, photo: photo || '',
     page: page || 'README-' + folder.replace(/ /g, '-') + '.md',
