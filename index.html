@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="revised" content="2026-11-22 20:24">
+<meta name="revised" content="2026-11-29 12:30">
 <meta name="version" content="1.3.0">
 <title>GEDCOM Viewer</title>
 <link rel="icon" href="favicon.ico">
@@ -222,7 +222,8 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
         <option>4</option><option>5</option>
       </select>
     </label>
-    <label title="Show the root's brothers and sisters in the horizontal and vertical trees"><input type="checkbox" id="chkSiblings"> Siblings</label>
+    <label title="Show the root's husbands or wives beside them in the horizontal and vertical trees"><input type="checkbox" id="chkSpouses"> Spouses</label>
+    <label title="Show the root's brothers and sisters in the horizontal, vertical and family layouts"><input type="checkbox" id="chkSiblings"> Siblings</label>
     <button id="btnFit">⤢ Fit</button>
     <button id="btnSvg">💾 SVG</button>
     <button id="btnPng">🖼️ PNG</button>
@@ -378,7 +379,8 @@ const settings = {
   color: 'branch',
   up: 4,
   down: 2,
-  siblings: false,   // show the root's brothers and sisters in the trees
+  siblings: false,   // show the root's brothers and sisters in the trees and the family view
+  spouses: false,    // show the root's spouses in the trees
   left: 240,        // width of the people panel, in pixels
   right: 330,        // width of the details panel
   roots: {}          // remembered root person per file
@@ -674,16 +676,32 @@ const boxBounds = (nodes) => {
 };
 
 // The root's brothers and sisters, oldest first, in the root's own column:
-// the older ones before it, the younger ones after.
-const siblingNodes = (root) => {
+// the older ones before it, the younger ones after, leaving room for
+// `before` and `after` spouses beside the root.
+const siblingNodes = (root, before = 0, after = 0) => {
   const p = state.people[root.id];
   const ids = [...new Set(p.famc.flatMap((id) => state.families[id].children))];
   const family = ids.map((id) => state.people[id]).sort(byBirth);
   const at = family.indexOf(p);
   return family
-    .map((s, i) => ({ id: s.id, gen: 0, ahn: 0, up: root, key: 's' + i, kids: [], slot: root.slot + i - at, sib: true }))
+    .map((s, i) => ({
+      id: s.id, gen: 0, ahn: 0, up: root, key: 's' + i, kids: [], sib: true,
+      slot: root.slot + i - at + (i < at ? -before : after)
+    }))
     .filter((n) => n.id !== p.id);
 };
+
+// the root's spouses, in the order of the marriages in the file
+const spouseIds = (p) => p.fams
+  .map((fid) => { const fam = state.families[fid]; return fam.husb === p.id ? fam.wife : fam.husb; })
+  .filter(Boolean);
+
+// The root's spouses in the root's own column, as in the family view:
+// the first just after the root, the second just before, any others after the first.
+const spouseNodes = (root) => spouseIds(state.people[root.id]).map((id, k) => ({
+  id, gen: 0, ahn: 0, up: root, key: 'm' + k, kids: [], spouse: k,
+  slot: root.slot + (k === 1 ? -1 : k === 0 ? 1 : k)
+}));
 
 const drawTree = () => {
   const vertical = settings.layout === 'vertical';
@@ -697,8 +715,10 @@ const drawTree = () => {
   const downNodes = flatten(down).slice(1);
   downNodes.forEach((n) => { n.slot += shift; });
   down.kids.forEach((n) => { n.up = up; });
-  const sibNodes = settings.siblings ? siblingNodes(up) : [];
-  const nodes = [...flatten(up), ...downNodes, ...sibNodes];
+  const mateNodes = settings.spouses ? spouseNodes(up) : [];
+  const before = mateNodes.length > 1 ? 1 : 0;
+  const sibNodes = settings.siblings ? siblingNodes(up, before, mateNodes.length - before) : [];
+  const nodes = [...flatten(up), ...downNodes, ...mateNodes, ...sibNodes];
 
   nodes.forEach((n) => {
     n.x = vertical ? n.slot * (BOX_W + 14) : n.gen * (BOX_W + 44);
@@ -732,7 +752,30 @@ const drawTree = () => {
     const xm = r.x + BOX_W + 22;
     return `<path class="${cls}" d="M${n.x + BOX_W},${n.y + BOX_H / 2}H${xm}V${r.y + BOX_H / 2}"/>`;
   };
-  const lineSvg = (n) => (n.sib ? sibLinkSvg(n) : linkSvg(n));
+  // a spouse beside the root is joined straight across; one further off by a
+  // line that runs past the boxes between them
+  const spouseLinkSvg = (n) => {
+    const r = n.up;
+    const cls = hl.has(n.key) ? 'link hl' : 'link';
+    const beside = Math.abs(n.slot - r.slot) === 1;
+    const out = 6 + 4 * Math.max(0, n.spouse - 2);
+    if (vertical) {
+      const ym = r.y + BOX_H / 2;
+      if (beside) {
+        const [a, b] = n.x < r.x ? [n, r] : [r, n];
+        return `<path class="${cls}" d="M${a.x + BOX_W},${ym}H${b.x}"/>`;
+      }
+      const yb = r.y + BOX_H + out;
+      return `<path class="${cls}" d="M${r.x + BOX_W * 0.75},${r.y + BOX_H}V${yb}H${n.x + BOX_W / 2}V${n.y + BOX_H}"/>`;
+    }
+    if (beside) {
+      const [a, b] = n.y < r.y ? [n, r] : [r, n];
+      return `<path class="${cls}" d="M${r.x + BOX_W / 2},${a.y + BOX_H}V${b.y}"/>`;
+    }
+    const xb = r.x + BOX_W + out;
+    return `<path class="${cls}" d="M${r.x + BOX_W},${r.y + BOX_H * 0.75}H${xb}V${n.y + BOX_H / 2}H${n.x + BOX_W}"/>`;
+  };
+  const lineSvg = (n) => (n.sib ? sibLinkSvg(n) : n.spouse !== undefined ? spouseLinkSvg(n) : linkSvg(n));
 
   // plain links first, highlighted links on top, then the boxes
   const links = nodes.filter((n) => n.up);
@@ -765,19 +808,35 @@ const drawFamily = () => {
     return { fam, k, spouse: spouseId ? { id: spouseId, ahn: 0, up: root, key: 'm' + k, y: FAM_ROW } : null };
   });
   const spouses = marriages.map((m) => m.spouse).filter(Boolean);
-  const row = [spouses[1], root, spouses[0], ...spouses.slice(2)].filter(Boolean);
+
+  // brothers and sisters, if asked for, oldest first to the root's left, so their
+  // line to the parents crosses no one else's; the spouses then all go to the right
+  const ids = settings.siblings ? [...new Set(p.famc.flatMap((id) => state.families[id].children))] : [];
+  const sibs = ids.map((id) => state.people[id]).sort(byBirth)
+    .map((s, i) => ({ id: s.id, ahn: 0, up: root, key: 's' + i, y: FAM_ROW, sib: true }))
+    .filter((n) => n.id !== p.id);
+  const row = (sibs.length ? [...sibs, root, ...spouses] : [spouses[1], root, spouses[0], ...spouses.slice(2)])
+    .filter(Boolean);
 
   // the middle row: wider gaps where both neighbours have parents to fit above
+  const withParents = (n) => !n.sib && hasParents(n);
   row.forEach((n, i) => {
     const prev = row[i - 1];
-    n.x = prev ? prev.x + BOX_W + (hasParents(prev) && hasParents(n) ? BOX_W + 60 : 60) : 0;
+    n.x = prev ? prev.x + BOX_W + (withParents(prev) && withParents(n) ? BOX_W + 60 : 60) : 0;
   });
 
   const nodes = [...row];
   const lines = [];   // { keys, d }: a line lights up when any of its people is on the highlighted line
 
-  // parents, centred over their child
-  row.forEach((child) => {
+  // each brother and sister joins the root's line just above the row
+  const rootMid = root.x + BOX_W / 2;
+  row.filter((n) => n.sib).forEach((n) => {
+    const ym = root.y - 14;
+    lines.push({ keys: [n.key], d: `M${rootMid},${root.y}V${ym}H${n.x + BOX_W / 2}V${n.y}` });
+  });
+
+  // parents, centred over their child (brothers and sisters share the root's)
+  row.filter((n) => !n.sib).forEach((child) => {
     const { father, mother } = parentsOf(state.people[child.id]);
     const ids = [father, mother].filter(Boolean);
     if (!ids.length) return;
@@ -999,14 +1058,15 @@ const renderLegend = () => {
 
 const LAYOUT_MSG = {
   fan: 'The fan shows ancestors only.',
-  family: 'Parents above, spouses beside, children below.'
+  family: 'Parents above, spouses beside, children below. Siblings, if shown, to the left.'
 };
 
 const isTreeLayout = () => settings.layout === 'horizontal' || settings.layout === 'vertical';
 
 // grey out the controls the current layout doesn't use
 const syncControls = () => {
-  $('chkSiblings').disabled = !isTreeLayout();
+  $('chkSiblings').disabled = settings.layout === 'fan';
+  $('chkSpouses').disabled = !isTreeLayout();
   $('selUp').disabled = settings.layout === 'family';
   $('selDown').disabled = settings.layout === 'family';
 };
@@ -1404,7 +1464,7 @@ const selectPerson = (id) => {
 // The address can open the tree on someone:
 //   #wiki=Ida-Watkins-Shirk-1864-1951   the person whose Wiki folder this is (sturdiest: survives GEDCOM ids changing)
 //   #root=@I08@                          a GEDCOM id
-// plus, optionally, &layout=fan|horizontal|vertical|family, &siblings=1|0 and &file=<a File menu entry>.
+// plus, optionally, &layout=fan|horizontal|vertical|family, &siblings=1|0, &spouses=1|0 and &file=<a File menu entry>.
 
 const LAYOUTS = ['horizontal', 'vertical', 'fan', 'family'];
 
@@ -1412,14 +1472,15 @@ const readLink = () => {
   const q = new URLSearchParams(location.hash.slice(1));
   const link = {
     root: q.get('root') || '', wiki: q.get('wiki') || '', file: q.get('file') || '',
-    layout: q.get('layout') || '', siblings: q.get('siblings') || ''
+    layout: q.get('layout') || '', siblings: q.get('siblings') || '', spouses: q.get('spouses') || ''
   };
-  return link.root || link.wiki || link.file || link.layout || link.siblings ? link : null;
+  return link.root || link.wiki || link.file || link.layout || link.siblings || link.spouses ? link : null;
 };
 
 const applyLinkSettings = (link) => {
   if (LAYOUTS.includes(link.layout)) settings.layout = link.layout;
   if (link.siblings) settings.siblings = link.siblings === '1';
+  if (link.spouses) settings.spouses = link.spouses === '1';
   if (link.file && FILES.includes(link.file)) settings.file = link.file;   // only files in the menu
 };
 
@@ -1439,7 +1500,8 @@ const personLink = (p) => {
   const parts = [p.wiki ? 'wiki=' + linkPart(p.wiki.folder) : 'root=' + linkPart(p.id)];
   if (settings.file !== DEFAULT_FILE) parts.push('file=' + linkPart(settings.file));
   parts.push('layout=' + settings.layout);
-  if (settings.siblings && isTreeLayout()) parts.push('siblings=1');
+  if (settings.siblings && settings.layout !== 'fan') parts.push('siblings=1');
+  if (settings.spouses && isTreeLayout()) parts.push('spouses=1');
   return page + '#' + parts.join('&');
 };
 
@@ -1460,6 +1522,7 @@ const onHashChange = () => {
   applyLinkSettings(link);
   $('selLayout').value = settings.layout;
   $('chkSiblings').checked = settings.siblings;
+  $('chkSpouses').checked = settings.spouses;
   saveSettings();
   if (settings.file !== before) {
     state.link = link;
@@ -1619,6 +1682,7 @@ const onSettingChange = () => {
   settings.up = Number($('selUp').value);
   settings.down = Number($('selDown').value);
   settings.siblings = $('chkSiblings').checked;
+  settings.spouses = $('chkSpouses').checked;
   saveSettings();
   render(true);
 };
@@ -1780,13 +1844,14 @@ const init = () => {
   $('selUp').value = settings.up;
   $('selDown').value = settings.down;
   $('chkSiblings').checked = settings.siblings;
+  $('chkSpouses').checked = settings.spouses;
   applyPanelWidths();
 
   $('selFile').addEventListener('change', onFileChange);
   $('inpFile').addEventListener('change', onOpenFile);
   $('btnUrl').addEventListener('click', onUrlClick);
   $('lnkTitle').addEventListener('click', onTitleClick);
-  ['selLayout', 'selColor', 'selUp', 'selDown', 'chkSiblings'].forEach((id) => $(id).addEventListener('change', onSettingChange));
+  ['selLayout', 'selColor', 'selUp', 'selDown', 'chkSiblings', 'chkSpouses'].forEach((id) => $(id).addEventListener('change', onSettingChange));
   $('btnFit').addEventListener('click', fitView);
   if (document.fullscreenEnabled) {
     $('btnFull').addEventListener('click', toggleFullscreen);

@@ -1,5 +1,11 @@
 # GEDCOM Viewer Journal
 
+## 2026-11-29
+
+* **Spouses in the trees** — a new Spouses checkbox shows the root's husbands or wives in the horizontal and vertical trees, placed as in the family view: the first just after the root, the second just before, any others after the first. A spouse beside the root is joined straight across; one further off by a line that runs past the boxes between them. Siblings move out to make room. Remembered with the other settings, linkable with `&spouses=1`, and added by "🔗 Copy link". Greyed out in the fan and family layouts
+* **Siblings in the family view** — the Siblings checkbox now works in the family layout too. Brothers and sisters go to the root's left, oldest first, joined to the root's line just below the parents; with siblings showing, all the spouses go to the right, so no sibling line crosses a spouse's parents. Checked in headless Edge: Norman Armour Sr (sister Barbara, wife Maria) in all three layouts, and Henry VIII in royal92 (six wives, seven siblings)
+* **WIKI list fix** — a missing comma after William S. Fulton's entry stopped the page loading (`Uncaught SyntaxError: Unexpected string`). Vladimir Fyodorovich Trepov's entry now uses dashes, following the rename of his Wiki folder
+
 ## 2026-11-22
 
 * **Release 1.3.0** — version bumped in the `<meta name="version">` tag and the footer, changelog added to the README. Family layout and Siblings checkbox. To be tagged `v1.3.0` once committed and pushed
