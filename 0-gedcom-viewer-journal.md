@@ -1,5 +1,9 @@
 # GEDCOM Viewer Journal
 
+## 2026-12-01
+
+* **No living people, except me** — for now, every file leaves out living people, apart from me (matched by my Wiki folder, `ME` in `index.html`). Someone counts as living with no death or burial record and a birth (or christening) in the last 110 years (`LIVING_YEARS`). With no birth year, it's guessed from the parents (+25) or the children (−25); with nothing to go on, the person is shown. They're dropped right after the file is read, so they're missing from the list, the trees, the details panel's relatives and `#wiki=` / `#root=` links (which fall back to the saved or first person). Checked in headless Chrome: the master tree goes from 77 to 75 people (Allison and Sergio out, me and Nikolai Horvat, born 1797, in); kennedy 70 → 42, gramps 42 → 27, pres2020 2,322 → 2,207, royal92 3,010 → 2,600, bronte and shakespeare unchanged
+
 ## 2026-11-29
 
 * **Theo's portrait** — the genealogy repo added `images/theo-armour.jpg` to Theo's Wiki folder, from his About page; his `WIKI` entry now names it, so he gets a portrait in the tree and fan

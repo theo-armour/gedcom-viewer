@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="revised" content="2026-11-30 20:52">
+<meta name="revised" content="2026-12-01 19:25">
 <meta name="version" content="1.3.0">
 <title>GEDCOM Viewer</title>
 <link rel="icon" href="favicon.ico">
@@ -222,7 +222,7 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
         <option>4</option><option>5</option>
       </select>
     </label>
-    <label title="Show the root's husbands or wives beside them in the horizontal and vertical trees"><input type="checkbox" id="chkSpouses"> Spouses</label>
+    <label title="Show the root's husbands or wives beside them in the horizontal, vertical and family layouts"><input type="checkbox" id="chkSpouses"> Spouses</label>
     <label title="Show the root's brothers and sisters in the horizontal, vertical and family layouts"><input type="checkbox" id="chkSiblings"> Siblings</label>
     <button id="btnFit">⤢ Fit</button>
     <button id="btnSvg">💾 SVG</button>
@@ -279,6 +279,11 @@ const GENEALOGY = 'https://theo-armour.github.io/genealogy/';
 const FILES_FOLDER = 'GEDCOM-files/';           // left off the menu labels
 const SAMPLES_FOLDER = 'sample-ged-files/';     // in this repo, loaded relative to the page
 const DEFAULT_FILE = FILES_FOLDER + 'armour-genealogy.ged';
+// Privacy: living people are left out of every file, except me (my Wiki folder).
+// Someone counts as living with no death or burial record and a birth in the last LIVING_YEARS.
+const ME = 'Norman-Theo-Armour-III-1947';
+const LIVING_YEARS = 110;
+
 const FILES = [
   DEFAULT_FILE,
   SAMPLES_FOLDER + 'bronte.ged',
@@ -381,7 +386,7 @@ const settings = {
   up: 4,
   down: 2,
   siblings: false,   // show the root's brothers and sisters in the trees and the family view
-  spouses: false,    // show the root's spouses in the trees
+  spouses: false,    // show the root's spouses in the trees and the family view
   left: 240,        // width of the people panel, in pixels
   right: 330,        // width of the details panel
   roots: {}          // remembered root person per file
@@ -516,7 +521,33 @@ const buildData = (records) => {
     p.famc.forEach((id) => addOnce(families[id].children, p.id));
     p.wiki = findWiki(p);
   });
-  return { people, families, order };
+  // leave out living people, and every link to them
+  const hidden = new Set(order.filter((id) => isLiving(people[id], people, families) &&
+    !(people[id].wiki && people[id].wiki.folder === ME)));
+  hidden.forEach((id) => delete people[id]);
+  Object.values(families).forEach((fam) => {
+    fam.children = fam.children.filter((id) => people[id]);
+    if (!people[fam.husb]) fam.husb = '';
+    if (!people[fam.wife]) fam.wife = '';
+  });
+  return { people, families, order: order.filter((id) => !hidden.has(id)) };
+};
+
+// birth (or christening) year; failing that, a guess from the parents or the children
+const birthGuess = (p, people, families) => {
+  const own = p.birth || yearOf(p.node, 'CHR') || yearOf(p.node, 'BAPM');
+  if (own) return Number(own);
+  const years = (ids) => ids.map((id) => Number(people[id].birth)).filter(Boolean);
+  const parents = years(p.famc.flatMap((id) => [families[id].husb, families[id].wife]).filter(Boolean));
+  if (parents.length) return Math.max(...parents) + 25;
+  const children = years(p.fams.flatMap((id) => families[id].children));
+  return children.length ? Math.min(...children) - 25 : 0;
+};
+
+const isLiving = (p, people, families) => {
+  if (kid(p.node, 'DEAT') || kid(p.node, 'BURI')) return false;
+  const born = birthGuess(p, people, families);
+  return born > new Date().getFullYear() - LIVING_YEARS;
 };
 
 const parentsOf = (p) => {
@@ -807,7 +838,8 @@ const drawFamily = () => {
   const marriages = p.fams.map((fid, k) => {
     const fam = state.families[fid];
     const spouseId = fam.husb === p.id ? fam.wife : fam.husb;
-    return { fam, k, spouse: spouseId ? { id: spouseId, ahn: 0, up: root, key: 'm' + k, y: FAM_ROW } : null };
+    // without Spouses ticked, each marriage's children hang from the root alone
+    return { fam, k, spouse: spouseId && settings.spouses ? { id: spouseId, ahn: 0, up: root, key: 'm' + k, y: FAM_ROW } : null };
   });
   const spouses = marriages.map((m) => m.spouse).filter(Boolean);
 
@@ -1059,8 +1091,8 @@ const renderLegend = () => {
 };
 
 const LAYOUT_MSG = {
-  fan: 'The fan shows ancestors only.',
-  family: 'Parents above, spouses beside, children below. Siblings, if shown, to the left.'
+  fan: 'The fan shows ancestors only. To see siblings and spouses, use another layout.',
+  family: 'Parents above, children below. Spouses, if shown, beside; siblings to the left.'
 };
 
 const isTreeLayout = () => settings.layout === 'horizontal' || settings.layout === 'vertical';
@@ -1068,7 +1100,7 @@ const isTreeLayout = () => settings.layout === 'horizontal' || settings.layout =
 // grey out the controls the current layout doesn't use
 const syncControls = () => {
   $('chkSiblings').disabled = settings.layout === 'fan';
-  $('chkSpouses').disabled = !isTreeLayout();
+  $('chkSpouses').disabled = settings.layout === 'fan';
   $('selUp').disabled = settings.layout === 'family';
   $('selDown').disabled = settings.layout === 'family';
 };
@@ -1503,7 +1535,7 @@ const personLink = (p) => {
   if (settings.file !== DEFAULT_FILE) parts.push('file=' + linkPart(settings.file));
   parts.push('layout=' + settings.layout);
   if (settings.siblings && settings.layout !== 'fan') parts.push('siblings=1');
-  if (settings.spouses && isTreeLayout()) parts.push('spouses=1');
+  if (settings.spouses && settings.layout !== 'fan') parts.push('spouses=1');
   return page + '#' + parts.join('&');
 };
 
