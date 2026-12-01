@@ -2,6 +2,9 @@
 
 ## 2026-12-01
 
+* **Spouses start ticked** — the Spouses checkbox is now on by default, so the family view shows spouses as it used to. Settings saved earlier keep their old choice until the title is clicked. "🔗 Copy link" now writes `&spouses=0` as well as `&spouses=1` outside the fan, so a link with spouses off stays off
+* **Spouses checkbox in the family view** — the Spouses checkbox now works in the family layout: ticked, each spouse and their parents sit beside the root as before; unticked, each marriage's children hang from the root alone. "🔗 Copy link" adds `&spouses=1` there too. Only the fan greys it out now. Checked in headless Chrome on Norman Armour Jr: the spouse and her parents appear with `&spouses=1` and go with `&spouses=0`
+* **Fan note** — the message over the fan now reads "The fan shows ancestors only. To see siblings and spouses, use another layout."
 * **No living people, except me** — for now, every file leaves out living people, apart from me (matched by my Wiki folder, `ME` in `index.html`). Someone counts as living with no death or burial record and a birth (or christening) in the last 110 years (`LIVING_YEARS`). With no birth year, it's guessed from the parents (+25) or the children (−25); with nothing to go on, the person is shown. They're dropped right after the file is read, so they're missing from the list, the trees, the details panel's relatives and `#wiki=` / `#root=` links (which fall back to the saved or first person). Checked in headless Chrome: the master tree goes from 77 to 75 people (Allison and Sergio out, me and Nikolai Horvat, born 1797, in); kennedy 70 → 42, gramps 42 → 27, pres2020 2,322 → 2,207, royal92 3,010 → 2,600, bronte and shakespeare unchanged
 
 ## 2026-11-29
