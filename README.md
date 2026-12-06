@@ -6,8 +6,8 @@ A family tree viewer for GEDCOM files, the standard export format of Ancestry, M
 
 ## What it does
 
-* Draws a tree around one person: horizontal, vertical or a fan chart of ancestors, with the person's siblings if wanted
-* Family view: a person with each spouse, both sets of parents above and each marriage's children below
+* Draws a tree around one person: horizontal, vertical or a fan chart of ancestors, with the person's spouses and siblings if wanted
+* Family view: a person with each spouse, both sets of parents above and each marriage's children below, and their siblings if wanted
 * Colors each of the four grandparent branches, or male and female
 * Click a person to see their facts, family, notes, pictures and sources, and their line back to the root. Double-click to make them the root
 * Reads a person's Wiki biography in a panel over the tree, and the READMEs from the 📄 Read me… menu
@@ -15,7 +15,8 @@ A family tree viewer for GEDCOM files, the standard export format of Ancestry, M
 * Drag to pan, scroll to zoom
 * Full screen: the ⛶ button at the tree's top right, or the F key, shows the tree alone; Esc leaves
 * Shows Wiki portraits in the tree boxes and the fan
-* Links that open the tree on a person, e.g. `#wiki=Ida-Watkins-Shirk-1864-1951` or `#root=@I08@`, with `&layout=`, `&siblings=1` and `&file=` if wanted; "🔗 Copy link" in the details panel makes one
+* Links that open the tree on a person, e.g. `#wiki=Ida-Watkins-Shirk-1864-1951` or `#root=@I08@`, with `&layout=`, `&siblings=1`, `&spouses=0` and `&file=` if wanted (no `&file=` means the master tree); "🔗 Copy link" in the details panel makes one
+* Leaves out living people: anyone with no death or burial record born in the last 110 years
 * Saves the drawing as SVG or PNG (portraits included), or prints it to PDF
 
 ## Your own file
@@ -37,6 +38,17 @@ The menu also has sample trees from [sample-ged-files/](sample-ged-files/): the 
 One file, `index.html`: plain HTML, CSS and JavaScript, no libraries, no build step. Hosted on GitHub Pages.
 
 ## Changelog
+
+### 2026-12-05
+
+* Release 1.4.0
+* Spouses checkbox: the root's husbands or wives beside them in the horizontal, vertical and family layouts, on by default; `&spouses=0` / `&spouses=1`
+* Siblings checkbox works in the family view too
+* Living people are left out of every file
+* A link to a person without `&file=` opens the master tree, so the Wiki's "See in the family tree" links always land there
+* A file opened from your computer no longer changes the master tree's remembered person or offers a Copy link
+* The fan is sized to the generations it draws
+* Many more Wiki biographies listed, and Theo's portrait
 
 ### 2026-11-22
 

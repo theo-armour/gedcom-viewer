@@ -1,5 +1,14 @@
 # GEDCOM Viewer Journal
 
+## 2026-12-05
+
+* **Releases caught up** — GitHub showed 1.1.0 as the latest release: `v1.2.0` was tagged but had no GitHub Release, and 1.3.0 was never tagged. Made the 1.2.0 Release from its tag, tagged `e013129` (the 1.3.0 version bump) as `v1.3.0` with its Release, both with notes from the README changelog
+* **Release 1.4.0** — version bumped in the `<meta name="version">` tag and the footer, changelog added to the README, and its "What it does" list now covers Spouses, the living-people rule and links without `&file=`. Spouses, Siblings in the family view, the living-people filter, the three fixes below and the new Wiki entries. Tagged `v1.4.0` with a GitHub Release
+* **Links to a person open the master tree** — a `#wiki=` or `#root=` link without `&file=` now opens the master tree, as "🔗 Copy link" intends. Before, it opened whatever file the visitor last had, so a Wiki biography's "See in the family tree" link could land in a sample and show the wrong person. Checked in headless Chrome: with the Kennedy sample saved, `#wiki=Ida-Watkins-Shirk-1864-1951` opens Ida in the master tree (75 people)
+* **Local files stay local** — while a file opened with 📂 Open… or dragged in is showing, double-clicking a root no longer overwrites the master tree's remembered person, and "🔗 Copy link" doesn't appear (it used to make a master tree link with the local file's id). Checked in headless Chrome: the saved roots are unchanged after opening a small file and setting a root
+* **Fan fits what's drawn** — the fan is sized to the generations it actually draws, not the Ancestors setting, so a person with few known ancestors no longer shows up tiny. Checked on Arthur Bell Nicholls in the Brontë sample with Ancestors at 7: drawn at full size (scale 1.4)
+* **Living people** — a review noted that the master tree on GitHub Pages still holds the living people the viewer hides. That's fine: their names and birth dates being visible is okay
+
 ## 2026-12-01
 
 * **Spouses start ticked** — the Spouses checkbox is now on by default, so the family view shows spouses as it used to. Settings saved earlier keep their old choice until the title is clicked. "🔗 Copy link" now writes `&spouses=0` as well as `&spouses=1` outside the fan, so a link with spouses off stays off
