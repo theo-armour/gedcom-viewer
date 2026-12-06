@@ -62,6 +62,10 @@ One file, `index.html`: plain HTML, CSS and JavaScript, no libraries, no build s
 
 ### 2026-12-05
 
+* Release 1.5.2
+* Reader: links to a heading (`#whats-a-gedcom-file`) scroll to it, within the page on show or after opening another; headings get GitHub's anchors
+* Reader: always shows the newest copy of a page, instead of one the browser kept for up to 10 minutes
+* What's a GEDCOM file? section, moved here from the genealogy repo's README
 * Release 1.5.1
 * Geni ↗ link on the biography line for everyone with a Geni id in the file (`REFN geni:…`)
 * Sources leave out the citation of the person's own biography, which Read biography already links to

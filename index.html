@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="revised" content="2026-12-05 21:22">
-<meta name="version" content="1.5.1">
+<meta name="revised" content="2026-12-05 21:40">
+<meta name="version" content="1.5.2">
 <title>GEDCOM Viewer</title>
 <link rel="icon" href="favicon.ico">
 <style>
@@ -272,7 +272,7 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
 
 <footer>
   GEDCOM files stay exactly as exported — this page only reads them, and a file you open stays on your computer.
-  · <a href="https://github.com/theo-armour/gedcom-viewer">Source on GitHub</a> · v1.5.1
+  · <a href="https://github.com/theo-armour/gedcom-viewer">Source on GitHub</a> · v1.5.2
 </footer>
 
 <script>
@@ -1440,6 +1440,12 @@ const mdList = (lines, base) => {
   return html;
 };
 
+// A heading's anchor, made the way GitHub makes it: "What's a GEDCOM file?" -> whats-a-gedcom-file.
+// The id gets an "md-" prefix so it can't clash with the page's own ids.
+const mdHeadingId = (html) => 'md-' + html
+  .replace(/<[^>]*>/g, '').replace(/&[^;]+;/g, '')
+  .toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-');
+
 const mdToHtml = (text, base) => {
   const lines = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n');
   const out = [];
@@ -1454,7 +1460,8 @@ const mdToHtml = (text, base) => {
       i++;
       out.push(`<pre><code>${esc(code.join('\n'))}</code></pre>`);
     } else if ((m = line.match(/^\s*(#{1,6})\s+(.*?)\s*#*\s*$/))) {
-      out.push(`<h${m[1].length}>${mdInline(m[2], base)}</h${m[1].length}>`);
+      const inner = mdInline(m[2], base);
+      out.push(`<h${m[1].length} id="${mdHeadingId(inner)}">${inner}</h${m[1].length}>`);
       i++;
     } else if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
       out.push('<hr>');
@@ -1482,11 +1489,18 @@ const mdToHtml = (text, base) => {
 
 const reader = { history: [] };
 
+// scroll the reader to the heading a link's #part names, or to the top
+const scrollReader = (url) => {
+  const part = decodeURIComponent(url.split('#')[1] || '');
+  const heading = part && $('readerBody').querySelector('#' + CSS.escape('md-' + part));
+  if (heading) heading.scrollIntoView(); else $('readerBody').scrollTop = 0;
+};
+
 // open a Markdown file from either site in the reader; push=false when going back
 const openReader = (url, push = true) => {
   if (push && reader.current) reader.history.push(reader.current);
   reader.current = url;
-  const name = decodeURIComponent(url.split('/').pop());
+  const name = decodeURIComponent(url.split('#')[0].split('/').pop());
   const out = outsideLink(url);
   $('readerTitle').textContent = name;
   $('lnkReaderWiki').href = out.href;
@@ -1494,14 +1508,16 @@ const openReader = (url, push = true) => {
   $('btnReaderBack').hidden = !reader.history.length;
   $('readerBody').innerHTML = '<p class="rel">Loading…</p>';
   if (!$('reader').open) $('reader').showModal();
-  fetch(url)
+  // no-cache: ask the site whether the page changed, so a just-pushed edit shows
+  // at once instead of up to 10 minutes later (GitHub Pages lets browsers keep pages that long)
+  fetch(url.split('#')[0], { cache: 'no-cache' })
     .then((response) => (response.ok ? response.text() : Promise.reject(response.status)))
     .then((text) => {
       if (reader.current !== url) return;
       $('readerBody').innerHTML = mdToHtml(text, url);
       const h1 = $('readerBody').querySelector('h1');
       if (h1) $('readerTitle').textContent = h1.textContent;
-      $('readerBody').scrollTop = 0;
+      scrollReader(url);
     })
     .catch(() => {
       if (reader.current !== url) return;
@@ -1531,7 +1547,9 @@ const onReaderClick = (event) => {
   const a = event.target.closest('a[data-md]');
   if (!a || event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
-  openReader(a.dataset.md);
+  // a link to another part of the page on show just scrolls there
+  const samePage = reader.current && a.dataset.md.split('#')[0] === reader.current.split('#')[0];
+  if (samePage) scrollReader(a.dataset.md); else openReader(a.dataset.md);
 };
 
 const fillReadmeMenu = () => {
