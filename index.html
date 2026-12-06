@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="revised" content="2026-12-05 21:40">
+<meta name="revised" content="2026-12-05 22:14">
 <meta name="version" content="1.5.2">
 <title>GEDCOM Viewer</title>
 <link rel="icon" href="favicon.ico">
@@ -1684,7 +1684,8 @@ const loadFile = (name) => {
   settings.file = name;
   saveSettings();
   $('msg').textContent = 'Loading…';
-  fetch(isUrl(name) ? name : name.startsWith(SAMPLES_FOLDER) ? encodeURI(name) : GENEALOGY + encodeURI(name))
+  // no-cache, as in the reader: a just-pushed tree shows at once, not up to 10 minutes later
+  fetch(isUrl(name) ? name : name.startsWith(SAMPLES_FOLDER) ? encodeURI(name) : GENEALOGY + encodeURI(name), { cache: 'no-cache' })
     .then((response) => {
       if (!response.ok) throw new Error(response.status);
       return response.text();
