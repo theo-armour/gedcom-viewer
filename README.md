@@ -42,6 +42,9 @@ One file, `index.html`: plain HTML, CSS and JavaScript, no libraries, no build s
 
 ### 2026-12-05
 
+* Release 1.5.1
+* Geni ↗ link on the biography line for everyone with a Geni id in the file (`REFN geni:…`)
+* Sources leave out the citation of the person's own biography, which Read biography already links to
 * Release 1.5.0
 * Double-click makes a person the root again (it had stopped working); double-clicking the root leaves the view alone
 * Arrow keys move the selection to the nearest box in that direction, in any layout; Enter makes that person the root

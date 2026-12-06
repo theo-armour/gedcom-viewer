@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="revised" content="2026-12-05 21:03">
-<meta name="version" content="1.5.0">
+<meta name="revised" content="2026-12-05 21:22">
+<meta name="version" content="1.5.1">
 <title>GEDCOM Viewer</title>
 <link rel="icon" href="favicon.ico">
 <style>
@@ -272,7 +272,7 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
 
 <footer>
   GEDCOM files stay exactly as exported — this page only reads them, and a file you open stays on your computer.
-  · <a href="https://github.com/theo-armour/gedcom-viewer">Source on GitHub</a> · v1.5.0
+  · <a href="https://github.com/theo-armour/gedcom-viewer">Source on GitHub</a> · v1.5.1
 </footer>
 
 <script>
@@ -1254,11 +1254,21 @@ const mediaHtml = (p) => {
       offline.map((m) => `<li>${esc(m.title.trim())}</li>`).join('')}</ul>` : '');
 };
 
+// a person's Geni profile, from a line like 1 REFN geni:6000000002789971986
+const geniUrl = (p) => {
+  const ref = kids(p.node, 'REFN').find((r) => /^geni:\d+$/i.test(r.value.trim()));
+  return ref ? 'https://www.geni.com/profile/index/' + ref.value.trim().slice(5) : '';
+};
+
 const sourcesHtml = (p) => {
-  const titles = findAll(p.node, 'SOUR').map((s) => {
-    const src = resolve(s);
-    return (val(src, 'TITL') || src.value || '').split('\n')[0];
-  }).filter(Boolean);
+  // a citation of the person's own biography is left out: "Read biography" links to it already
+  const ownBio = p.wiki ? WIKI_PATH + p.wiki.folder + '/' + p.wiki.page : '';
+  const titles = findAll(p.node, 'SOUR')
+    .filter((s) => !ownBio || mdAddress(val(s, 'PAGE')) !== ownBio)
+    .map((s) => {
+      const src = resolve(s);
+      return (val(src, 'TITL') || src.value || '').split('\n')[0];
+    }).filter(Boolean);
   const unique = [...new Set(titles)];
   return unique.length
     ? `<details><summary>Sources (${unique.length})</summary><ul>${unique.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>`
@@ -1274,11 +1284,15 @@ const renderDetails = () => {
   const p = state.people[state.selectedId];
   if (!p) { $('details').innerHTML = '<p class="rel">Select a person.</p>'; return; }
   const w = p.wiki;
-  const wikiHtml = w
-    ? (w.photo ? `<figure><img src="${esc(encodeURI(WIKI_PATH + w.folder + '/' + w.photo))}" alt=""></figure>` : '') +
-      `<p class="bio">📖 <button data-bio="${esc(encodeURI(WIKI_PATH + w.folder + '/' + w.page))}">Read biography</button>` +
-      ` · <a href="${esc(encodeURI(WIKI_LINK + w.folder + '/' + w.page))}" target="_blank" rel="noopener">open in Wiki ↗</a></p>`
-    : '';
+  // the biography line: Read biography · open in Wiki ↗ · Geni ↗, whichever the person has
+  const geni = geniUrl(p);
+  const links = [
+    ...(w ? [`📖 <button data-bio="${esc(encodeURI(WIKI_PATH + w.folder + '/' + w.page))}">Read biography</button>`,
+      `<a href="${esc(encodeURI(WIKI_LINK + w.folder + '/' + w.page))}" target="_blank" rel="noopener">open in Wiki ↗</a>`] : []),
+    ...(geni ? [`<a href="${esc(geni)}" target="_blank" rel="noopener">Geni ↗</a>`] : [])
+  ];
+  const wikiHtml = (w && w.photo ? `<figure><img src="${esc(encodeURI(WIKI_PATH + w.folder + '/' + w.photo))}" alt=""></figure>` : '') +
+    (links.length ? `<p class="bio">${links.join(' · ')}</p>` : '');
   const notes = kids(p.node, 'NOTE').map((n) => resolve(n).value).filter(Boolean);
   const events = eventRows(p.node);
   const media = mediaHtml(p);
