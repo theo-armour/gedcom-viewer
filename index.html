@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="revised" content="2026-12-05 19:42">
-<meta name="version" content="1.4.0">
+<meta name="revised" content="2026-12-05 21:03">
+<meta name="version" content="1.5.0">
 <title>GEDCOM Viewer</title>
 <link rel="icon" href="favicon.ico">
 <style>
@@ -93,10 +93,12 @@ aside {
 }
 #tree { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 #tree.dragging { cursor: grabbing; }
-#btnFull { position: absolute; right: 8px; top: 8px; font-size: 16px; line-height: 1; padding: 5px 7px; opacity: 0.8; }
-#btnFull:hover { opacity: 1; }
+/* Fit and Full screen, in the chart's top right corner */
+.tools { position: absolute; right: 8px; top: 8px; display: flex; gap: 6px; }
+.tools button { font-size: 16px; line-height: 1; padding: 5px 7px; opacity: 0.8; }
+.tools button:hover { opacity: 1; }
 #stage:fullscreen { background: var(--bg); border: 0; border-radius: 0; }
-@media print { #btnFull { display: none; } }
+@media print { .tools { display: none; } }
 #msg { position: absolute; left: 12px; top: 8px; margin: 0; color: var(--muted); font-size: 13px; }
 .legend {
   position: absolute; left: 12px; bottom: 8px; margin: 0; padding: 0; list-style: none;
@@ -190,7 +192,7 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
 
 <header>
   <h1><a class="gh" href="https://github.com/theo-armour/gedcom-viewer" title="Source on GitHub" aria-label="Source on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a><a href="" id="lnkTitle" title="Start fresh with the default file">GEDCOM Viewer 🌳</a></h1>
-  <p class="sub">Click a person to see their details and their line to the root. Double-click to make them the root. Drag to pan, scroll to zoom.</p>
+  <p class="sub">Click: details · Double-click or Enter: make root · Arrows: move · Drag: pan · Scroll: zoom</p>
   <div class="bar">
     <label>File <select id="selFile"></select></label>
     <label class="btn">📂 Open… <input type="file" id="inpFile" accept=".ged,.txt" hidden></label>
@@ -223,11 +225,13 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
       </select>
     </label>
     <label title="Show the root's husbands or wives beside them in the horizontal, vertical and family layouts"><input type="checkbox" id="chkSpouses"> Spouses</label>
-    <label title="Show the root's brothers and sisters in the horizontal, vertical and family layouts"><input type="checkbox" id="chkSiblings"> Siblings</label>
-    <button id="btnFit">⤢ Fit</button>
-    <button id="btnSvg">💾 SVG</button>
-    <button id="btnPng">🖼️ PNG</button>
-    <button id="btnPrint">🖨️ Print / PDF</button>
+    <label title="Show brothers and sisters: of the root and every ancestor in the horizontal and vertical trees, of the root in the family layout"><input type="checkbox" id="chkSiblings"> Siblings</label>
+    <select id="selSave" title="Save or print the chart">
+      <option value="">💾 Save…</option>
+      <option value="svg">SVG image</option>
+      <option value="png">PNG image</option>
+      <option value="print">Print / PDF</option>
+    </select>
     <select id="selReadme" title="Read a README in the reader"><option value="">📄 Read me…</option></select>
   </div>
 </header>
@@ -244,7 +248,10 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
   <section id="stage">
     <svg id="tree" class="gv"><g id="viewport"></g></svg>
     <p id="msg"></p>
-    <button id="btnFull" title="Full screen (F) · Esc to leave" aria-label="Full screen">⛶</button>
+    <div class="tools">
+      <button id="btnFit" title="Fit the chart to the window" aria-label="Fit">⤢</button>
+      <button id="btnFull" title="Full screen (F) · Esc to leave" aria-label="Full screen">⛶</button>
+    </div>
     <ul class="legend" id="legend"></ul>
   </section>
 
@@ -265,7 +272,7 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
 
 <footer>
   GEDCOM files stay exactly as exported — this page only reads them, and a file you open stays on your computer.
-  · <a href="https://github.com/theo-armour/gedcom-viewer">Source on GitHub</a> · v1.4.0
+  · <a href="https://github.com/theo-armour/gedcom-viewer">Source on GitHub</a> · v1.5.0
 </footer>
 
 <script>
@@ -406,7 +413,9 @@ const state = {
   view: { x: 0, y: 0, k: 1 },
   bounds: { minX: 0, minY: 0, maxX: 1, maxY: 1 },
   drag: null,
-  split: null        // the panel separator being dragged
+  lastClick: null,   // { id, time } of the last click on a box, to spot a double-click
+  link: null,        // a #wiki= or #root= link from the address, used once when its file loads
+  split: null       // the panel separator being dragged
 };
 
 const STORAGE_KEY = 'gedcomViewerSettings';
@@ -550,8 +559,11 @@ const isLiving = (p, people, families) => {
   return born > new Date().getFullYear() - LIVING_YEARS;
 };
 
+// the family a person was born into: the first with a parent recorded
+const birthFamily = (p) => p.famc.map((id) => state.families[id]).find((f) => f.husb || f.wife);
+
 const parentsOf = (p) => {
-  const fam = p.famc.map((id) => state.families[id]).find((f) => f.husb || f.wife);
+  const fam = birthFamily(p);
   return fam ? { father: fam.husb, mother: fam.wife } : { father: '', mother: '' };
 };
 
@@ -621,12 +633,51 @@ const buildDown = (id, gen, up, key, seen) => {
 
 const flatten = (node) => [node, ...node.kids.flatMap(flatten)];
 
+// An ancestor's brothers and sisters, from the family whose parents are drawn, oldest first.
+// They share the ancestor's column: the older ones before it, the younger ones after.
+const ancestorSiblings = (n) => {
+  const p = state.people[n.id];
+  const family = birthFamily(p).children.map((id) => state.people[id]).sort(byBirth);
+  const at = family.indexOf(p);
+  return family.filter((s) => s !== p).map((s, i) => ({
+    id: s.id, gen: n.gen, ahn: n.ahn, up: n, key: n.key + 's' + i, kids: [], sib: true,
+    older: family.indexOf(s) < at
+  }));
+};
+
 // Leaves get the next free slot; a parent sits in the middle of its children.
-const placeSlots = (root) => {
+// With withSibs, each ancestor whose parents are drawn brings its brothers and sisters:
+// if they'd overlap the boxes above them in the column, the ancestor and everything
+// behind it move down to make room.
+const placeSlots = (root, withSibs = false) => {
   let next = 0;
+  const free = {};                       // per column: the first slot below the last block
+  const gap = withSibs ? 0.5 : 0;        // a little air between families in a column
+  const shift = (n, d) => flatten(n).forEach((x) => [x, ...x.sibs].forEach((b) => { b.slot += d; }));
   const place = (n) => {
+    const leavesBefore = next;
     n.kids.forEach(place);
-    n.slot = n.kids.length ? (n.kids[0].slot + n.kids[n.kids.length - 1].slot) / 2 : next++;
+    n.sibs = withSibs && n.gen > 0 && n.kids.length ? ancestorSiblings(n) : [];
+    const older = n.sibs.filter((s) => s.older);
+    const younger = n.sibs.filter((s) => !s.older);
+    const lowest = n.gen in free ? free[n.gen] + older.length : -Infinity;
+    if (!n.kids.length) {
+      n.slot = Math.max(next, lowest);
+      next = n.slot + 1;
+    } else {
+      n.slot = (n.kids[0].slot + n.kids[n.kids.length - 1].slot) / 2;
+      const d = lowest - n.slot;
+      if (d > 0) {
+        // everything behind n was placed just now, so it moves as one piece
+        n.slot += d;
+        n.kids.forEach((k) => shift(k, d));
+        new Set(n.kids.flatMap(flatten).map((x) => x.gen)).forEach((g) => { free[g] += d; });
+        if (next > leavesBefore) next += d;
+      }
+    }
+    older.forEach((s, i) => { s.slot = n.slot - older.length + i; });
+    younger.forEach((s, i) => { s.slot = n.slot + 1 + i; });
+    free[n.gen] = n.slot + 1 + younger.length + gap;
   };
   place(root);
 };
@@ -740,7 +791,7 @@ const drawTree = () => {
   const vertical = settings.layout === 'vertical';
   const up = buildUp(state.rootId, 0, 1, null);
   const down = buildDown(state.rootId, 0, null, 'd', new Set());
-  placeSlots(up);
+  placeSlots(up, settings.siblings);
   placeSlots(down);
 
   // slide the descendants so both halves share the root, then hang them off it
@@ -751,7 +802,8 @@ const drawTree = () => {
   const mateNodes = settings.spouses ? spouseNodes(up) : [];
   const before = mateNodes.length > 1 ? 1 : 0;
   const sibNodes = settings.siblings ? siblingNodes(up, before, mateNodes.length - before) : [];
-  const nodes = [...flatten(up), ...downNodes, ...mateNodes, ...sibNodes];
+  const upNodes = flatten(up);
+  const nodes = [...upNodes, ...upNodes.flatMap((n) => n.sibs), ...downNodes, ...mateNodes, ...sibNodes];
 
   nodes.forEach((n) => {
     n.x = vertical ? n.slot * (BOX_W + 14) : n.gen * (BOX_W + 44);
@@ -774,7 +826,7 @@ const drawTree = () => {
     return `<path class="${cls}" d="M${x1},${y1}H${(x1 + x2) / 2}V${y2}H${x2}"/>`;
   };
 
-  // a sibling joins the root's line where it turns towards their parents
+  // a sibling joins their brother's or sister's line where it turns towards their parents
   const sibLinkSvg = (n) => {
     const r = n.up;
     const cls = hl.has(n.key) ? 'link hl' : 'link';
@@ -1713,6 +1765,24 @@ const printTree = () => {
   window.print();
 };
 
+// The Save… and Read me… menus act as soon as their choice changes. In Chrome on Windows,
+// ↑, ↓ or a letter on a closed menu changes the choice, so a stray key would download or
+// open something. A closed menu takes only the keys that open it or move on.
+const MENU_KEYS = ['Tab', 'Enter', ' ', 'Escape', 'F4'];
+
+const onMenuKeyDown = (event) => {
+  if (!event.altKey && !MENU_KEYS.includes(event.key)) event.preventDefault();
+};
+
+// the 💾 Save… menu: does the chosen thing, then shows "Save…" again
+const onSaveChange = (event) => {
+  const choice = event.target.value;
+  event.target.value = '';
+  if (choice === 'svg') saveSvg();
+  if (choice === 'png') savePng();
+  if (choice === 'print') printTree();
+};
+
 // ---------- Events ----------
 
 const onSettingChange = () => {
@@ -1765,15 +1835,21 @@ const onPersonClick = (event) => {
   if (el) setRoot(el.dataset.id);
 };
 
-// tree: click selects, double-click makes root; a drag is not a click
+// tree: click selects, double-click makes root; a drag is not a click.
+// The browser's own dblclick never fires here: the first click redraws the tree,
+// so the second click lands on a new box. Instead, two clicks on the same person
+// within DOUBLE_CLICK_MS count as a double-click.
+const DOUBLE_CLICK_MS = 400;
+
 const onTreeClick = (event) => {
   const el = event.target.closest('[data-id]');
-  if (el && !(state.drag && state.drag.moved)) selectPerson(el.dataset.id);
-};
-
-const onTreeDblClick = (event) => {
-  const el = event.target.closest('[data-id]');
-  if (el) setRoot(el.dataset.id);
+  if (!el || (state.drag && state.drag.moved)) return;
+  const id = el.dataset.id;
+  const last = state.lastClick;
+  const double = last && last.id === id && event.timeStamp - last.time < DOUBLE_CLICK_MS;
+  state.lastClick = double ? null : { id, time: event.timeStamp };
+  // double-clicking the root changes nothing, so the view stays where it is
+  if (double && id !== state.rootId) setRoot(id); else selectPerson(id);
 };
 
 const onPointerDown = (event) => {
@@ -1808,6 +1884,64 @@ const onWheel = (event) => {
   v.y = my - (my - v.y) * (k / v.k);
   v.k = k;
   applyView();
+};
+
+// ---------- Keyboard: arrow keys move around the chart ----------
+// An arrow selects the nearest box on screen in that direction, whatever the layout.
+// Enter makes the selected person the root.
+
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+const centreOf = (el) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
+
+// the closest box ahead in direction [dx, dy]; distance off to the side counts double
+const nearestBox = (from, [dx, dy]) => {
+  const start = centreOf(from);
+  return [...$('viewport').querySelectorAll('[data-id]')]
+    .filter((el) => el.dataset.id !== from.dataset.id)
+    .map((el) => {
+      const c = centreOf(el);
+      const ahead = (c.x - start.x) * dx + (c.y - start.y) * dy;
+      const aside = dx ? Math.abs(c.y - start.y) : Math.abs(c.x - start.x);
+      return { el, ahead, score: ahead + 2 * aside };
+    })
+    .filter((b) => b.ahead > 1)
+    .sort((a, b) => a.score - b.score)
+    .map((b) => b.el)[0];
+};
+
+// pan just enough to bring the selected box back inside the tree, with a margin
+const keepInView = () => {
+  const el = $('viewport').querySelector('.sel');
+  if (!el) return;
+  const view = $('tree').getBoundingClientRect(), r = el.getBoundingClientRect();
+  const m = 30;
+  const shift = (lo, hi, min, max) => (lo < min + m ? min + m - lo : hi > max - m ? max - m - hi : 0);
+  state.view.x += shift(r.left, r.right, view.left, view.right);
+  state.view.y += shift(r.top, r.bottom, view.top, view.bottom);
+  applyView();
+};
+
+// not while typing, using a menu or reading a biography
+const onArrowKey = (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey || $('reader').open || !state.rootId) return;
+  if (event.target.closest('input, select, textarea, [contenteditable]')) return;
+  if (event.key === 'Enter') {
+    if (event.target.closest('button, a, summary')) return;   // Enter on a focused button presses it
+    if (state.selectedId && state.selectedId !== state.rootId) { event.preventDefault(); setRoot(state.selectedId); }
+    return;
+  }
+  const dir = ARROWS[event.key];
+  if (!dir) return;
+  event.preventDefault();
+  const from = $('viewport').querySelector('.sel') || $('viewport').querySelector('.root');
+  const next = from && nearestBox(from, dir);
+  if (!next) return;
+  selectPerson(next.dataset.id);
+  keepInView();
 };
 
 // ---------- Panel separators ----------
@@ -1899,9 +2033,8 @@ const init = () => {
   } else {
     $('btnFull').hidden = true;   // e.g. iPhone Safari, which can't make part of a page full screen
   }
-  $('btnSvg').addEventListener('click', saveSvg);
-  $('btnPng').addEventListener('click', savePng);
-  $('btnPrint').addEventListener('click', printTree);
+  $('selSave').addEventListener('change', onSaveChange);
+  ['selSave', 'selReadme'].forEach((id) => $(id).addEventListener('keydown', onMenuKeyDown));
   $('inpSearch').addEventListener('input', renderList);
   $('list').addEventListener('click', onPersonClick);
   $('details').addEventListener('click', onPersonClick);
@@ -1914,11 +2047,11 @@ const init = () => {
   $('selReadme').addEventListener('change', onReadmeChange);
   $('btnReaderClose').addEventListener('click', () => $('reader').close());
   $('tree').addEventListener('click', onTreeClick);
-  $('tree').addEventListener('dblclick', onTreeDblClick);
   $('tree').addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
   $('tree').addEventListener('wheel', onWheel, { passive: false });
+  document.addEventListener('keydown', onArrowKey);
   $('stage').addEventListener('dragover', onDragOver);
   $('stage').addEventListener('drop', onDrop);
   ['splitLeft', 'splitRight'].forEach((id) => {

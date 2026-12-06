@@ -6,10 +6,11 @@ A family tree viewer for GEDCOM files, the standard export format of Ancestry, M
 
 ## What it does
 
-* Draws a tree around one person: horizontal, vertical or a fan chart of ancestors, with the person's spouses and siblings if wanted
+* Draws a tree around one person: horizontal, vertical or a fan chart of ancestors, with the person's spouses if wanted, and the siblings of the person and every ancestor
 * Family view: a person with each spouse, both sets of parents above and each marriage's children below, and their siblings if wanted
 * Colors each of the four grandparent branches, or male and female
 * Click a person to see their facts, family, notes, pictures and sources, and their line back to the root. Double-click to make them the root
+* Arrow keys move the selection to the nearest box in that direction, in any layout; Enter makes that person the root
 * Reads a person's Wiki biography in a panel over the tree, and the READMEs from the 📄 Read me… menu
 * Search everyone in the file
 * Drag to pan, scroll to zoom
@@ -41,6 +42,12 @@ One file, `index.html`: plain HTML, CSS and JavaScript, no libraries, no build s
 
 ### 2026-12-05
 
+* Release 1.5.0
+* Double-click makes a person the root again (it had stopped working); double-clicking the root leaves the view alone
+* Arrow keys move the selection to the nearest box in that direction, in any layout; Enter makes that person the root
+* Siblings checkbox: in the horizontal and vertical trees, every ancestor's brothers and sisters too, so each couple shown has all their children
+* Header: ⤢ Fit moved onto the chart beside ⛶ (it works in full screen too), SVG, PNG and Print in one 💾 Save… menu, and a shorter help line
+* Save… and Read me… ignore stray keys while closed
 * Release 1.4.0
 * Spouses checkbox: the root's husbands or wives beside them in the horizontal, vertical and family layouts, on by default; `&spouses=0` / `&spouses=1`
 * Siblings checkbox works in the family view too
