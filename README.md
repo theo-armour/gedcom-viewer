@@ -1,6 +1,6 @@
 # GEDCOM Viewer
 
-A family tree viewer for GEDCOM files, the standard export format of Ancestry, MyHeritage, Geni, WikiTree and most genealogy programs.
+A family tree viewer for [GEDCOM files](#whats-a-gedcom-file), the standard export format of Ancestry, MyHeritage, Geni, WikiTree and most genealogy programs.
 
 **Live:** https://theo-armour.github.io/gedcom-viewer/
 
@@ -33,6 +33,26 @@ The File menu opens the master tree in my [genealogy repo](https://github.com/th
 The **📄 Read me…** menu opens this README, the [sample files](sample-ged-files/README.md) README and the genealogy repo's [GEDCOM files](https://theo-armour.github.io/genealogy/#GEDCOM-files/README.md) README in the same reader.
 
 The menu also has sample trees from [sample-ged-files/](sample-ged-files/): the Brontës, the Gramps example tree, the Kennedys, the US presidents, the royals of Europe (Royal92) and Shakespeare. Their sources and credits are in that folder's README. The menu is the `FILES` list in `index.html`. To add a biography, add a line to `WIKI`.
+
+## What's a GEDCOM file?
+
+GEDCOM (GEnealogical Data COMmunication) is the common language of family trees. It was created in the 1980s by The Church of Jesus Christ of Latter-day Saints for FamilySearch, and nearly every genealogy program and website can read and write it: Ancestry, MyHeritage, Geni, WikiTree, Gramps and many more.
+
+A `.ged` file is plain text. Each line starts with a level number and a tag, so it can be read by people as well as programs. Here's George Armour, shortened a little, from my master tree:
+
+```text
+0 @I20@ INDI
+1 NAME George /Armour/
+1 SEX M
+1 BIRT
+2 DATE 24 APR 1812
+2 PLAC Campbeltown, Argyll, Scotland
+1 DEAT
+2 DATE 13 JUN 1881
+2 PLAC Brighton, Sussex, England
+```
+
+People (`INDI`) are joined into families (`FAM`) that name the husband, the wife and the children, and that's how the tree is built. Because it's a shared, open format, my family history isn't locked into any one website or program.
 
 ## How it's made
 
