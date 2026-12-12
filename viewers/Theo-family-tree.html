@@ -972,9 +972,9 @@ function parseGedcom(text) {       // the INDI and FAM records, with only the li
   return recs;
 }
 const gedYear = d => { const y = ((d || '').match(/\d{4}/) || [''])[0]; return y && /^(ABT|EST|CAL)/i.test(d) ? 'c. ' + y : y; };
-function gedcomToState(text, title, kind) {
+function gedcomToState(text, title, kind, start) {   // start: a GEDCOM id to begin from; else the file's first person
   const recs = parseGedcom(text), isIndi = gid => recs[gid] && recs[gid].tag === 'INDI';
-  const first = Object.keys(recs).find(isIndi);
+  const first = isIndi(start) ? start : Object.keys(recs).find(isIndi);
   if (!first) return null;
   const people = [], used = new Set();
   const person = (gid, extra) => {                                     // one card; someone met twice gets a copy
@@ -1019,15 +1019,21 @@ function gedcomToState(text, title, kind) {
   }
   return {title, sample: false, people};
 }
-let gedKind = 'ancestors';
+let gedKind = 'ancestors', gedSource = null;   // the last GEDCOM file opened, kept until the page reloads
+const gedId = p => p && '@' + p.id.replace(/_\d+$/, '') + '@';                  // tree id back to GEDCOM id (copies end _2, _3…)
+const inGedSource = p => !!(gedSource && p && gedSource.text.includes(`0 ${gedId(p)} INDI`));
+function drawGedcom(text, title, kind, start) {
+  const next = gedcomToState(text, title, kind, start);
+  if (!next) { $('#status').textContent = 'No people found in ' + title; return; }
+  if (hcId) hideCard(true);
+  snap(); state = next; sel = null; fresh = null; setMenu(false); render(); save();
+  if (!(T && mode3d)) stage.scrollTo({left: (stage.scrollWidth - stage.clientWidth) / 2, top: stage.scrollHeight});
+}
 function openGedcom(file) {
   const reader = new FileReader();
   reader.onload = () => {
-    const next = gedcomToState(String(reader.result), file.name.replace(/\.(ged|gedcom)$/i, ''), gedKind);
-    if (!next) { $('#status').textContent = 'No people found in ' + file.name; return; }
-    if (hcId) hideCard(true);
-    snap(); state = next; sel = null; fresh = null; setMenu(false); render(); save();
-    if (!(T && mode3d)) stage.scrollTo({left: (stage.scrollWidth - stage.clientWidth) / 2, top: stage.scrollHeight});
+    gedSource = {text: String(reader.result), title: file.name.replace(/\.(ged|gedcom)$/i, '')};
+    drawGedcom(gedSource.text, gedSource.title, gedKind);
   };
   reader.onerror = () => { $('#status').textContent = "Couldn't read " + file.name; };
   reader.readAsText(file);
@@ -1085,6 +1091,7 @@ function fillCard() {
     dl.append(dt, dd);
   }
   const note = hc.querySelector('.hc-note'); note.textContent = p.note || ''; note.hidden = !p.note;
+  if (inGedSource(p)) dl.insertAdjacentHTML('afterend', `<div class="hc-acts addrow"><button type="button" data-hc="gedfam" title="Redraw the tree: this person's family, from their earliest father-line ancestor">Family from here</button><button type="button" data-hc="gedanc" title="Redraw the tree: this person's ancestors">Ancestors from here</button></div>`);
 }
 function showPendingPhoto(p) {
   const prev = hc.querySelector('.ph-prev'); if (!prev) return;
@@ -1174,6 +1181,11 @@ hc.addEventListener('click', e => {
   if (b.dataset.go) {
     const id = b.dataset.go; hcDel = false; select(id);
     if (!(T && mode3d)) { const g = svg.querySelector(`.node[data-id="${CSS.escape(id)}"]`); if (g) scrollTo(g); }
+    return;
+  }
+  if (b.dataset.hc === 'gedfam' || b.dataset.hc === 'gedanc') {   // redraw from this person in the GEDCOM file opened earlier
+    const p = byId(hcId), kind = b.dataset.hc === 'gedfam' ? 'family' : 'ancestors';
+    drawGedcom(gedSource.text, `${gedSource.title} · ${kind === 'family' ? 'family' : 'ancestors'} of ${nm(p)}`, kind, gedId(p));
     return;
   }
   if (b.dataset.hc === 'rmphoto') { hcPhoto = ''; showPendingPhoto(byId(hcId)); return; }
