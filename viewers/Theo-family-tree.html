@@ -166,6 +166,7 @@ button.warn{color:var(--acc)}button:disabled{opacity:.45;cursor:default}
         <div class="menu" id="menu" hidden>
           <button id="avBtn" class="mi tgl" aria-pressed="false">Avatars only</button>
           <button id="recenter" class="mi">Recenter the view</button>
+          <button id="gedBtn" class="mi">Open GEDCOM file: ancestors…</button><button id="gedDescBtn" class="mi">Open GEDCOM file: family…</button><input type="file" id="gedFile" accept=".ged,.gedcom" hidden>
           <button id="fresh" class="mi warn">Start fresh</button>
           <div id="status"></div>
         </div></div>
@@ -931,6 +932,86 @@ menuBtn.addEventListener('click', () => setMenu(menu.hidden));
 document.addEventListener('pointerdown', e => { if (!menu.hidden && !e.target.closest('.opt')) setMenu(false); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
 $('#recenter').addEventListener('click', () => setMenu(false));
+
+// ---------- open a local GEDCOM file ----------
+// "ancestors" draws the ancestors of the file's first person (usually the home person), up to GED_GENERATIONS.
+// "family" draws the descendants of that person's earliest father-line ancestor, with spouses and siblings.
+const GED_GENERATIONS = 8, GED_MAX_PEOPLE = 400;
+function parseGedcom(text) {       // the INDI and FAM records, with only the lines this tree uses
+  const recs = {}; let rec = null, sub = '';
+  for (const line of text.replace(/^﻿/, '').split(/\r?\n/)) {
+    const m = line.match(/^\s*(\d+)\s+(?:(@[^@]+@)\s+)?(\S+)(?:\s(.*))?$/); if (!m) continue;
+    const [, lv, id, tag, val = ''] = m;
+    if (lv === '0') { rec = id && (tag === 'INDI' || tag === 'FAM') ? (recs[id] = {tag, name: '', famc: '', husb: '', wife: '', fams: [], chil: [], dead: false, BIRT: {}, DEAT: {}}) : null; continue; }
+    if (!rec) continue;
+    if (lv === '1') {
+      sub = tag;
+      if (tag === 'NAME' && !rec.name) rec.name = val.replace(/\//g, ' ').replace(/\s+/g, ' ').trim();
+      if (tag === 'FAMC' && !rec.famc) rec.famc = val.trim();
+      if (tag === 'HUSB' || tag === 'WIFE') rec[tag.toLowerCase()] = val.trim();
+      if (tag === 'FAMS' || tag === 'CHIL') rec[tag.toLowerCase()].push(val.trim());
+      if (tag === 'DEAT' || tag === 'BURI') rec.dead = true;
+    } else if (lv === '2' && (sub === 'BIRT' || sub === 'DEAT') && (tag === 'DATE' || tag === 'PLAC') && !rec[sub][tag]) rec[sub][tag] = val.trim();
+  }
+  return recs;
+}
+const gedYear = d => { const y = ((d || '').match(/\d{4}/) || [''])[0]; return y && /^(ABT|EST|CAL)/i.test(d) ? 'c. ' + y : y; };
+function gedcomToState(text, title, kind) {
+  const recs = parseGedcom(text), isIndi = gid => recs[gid] && recs[gid].tag === 'INDI';
+  const first = Object.keys(recs).find(isIndi);
+  if (!first) return null;
+  const people = [], used = new Set();
+  const person = (gid, extra) => {                                     // one card; someone met twice gets a copy
+    const r = recs[gid], base = gid.replace(/[^\w-]/g, ''); let id = base, n = 1;
+    while (used.has(id)) id = base + '_' + ++n;
+    used.add(id);
+    const note = [r.BIRT.PLAC && `Born in ${r.BIRT.PLAC}.`, r.DEAT.PLAC && `Died in ${r.DEAT.PLAC}.`].filter(Boolean).join(' ');
+    const p = Object.assign({id, name: r.name || 'Unnamed', born: gedYear(r.BIRT.DATE), died: gedYear(r.DEAT.DATE) || (r.dead ? '?' : ''), note}, extra);
+    people.push(p); return p;
+  };
+  if (kind === 'ancestors') {
+    const add = (gid, child, gen) => {
+      if (!isIndi(gid)) return;
+      const p = person(gid, {parent: child}), fam = recs[recs[gid].famc];
+      if (fam && gen < GED_GENERATIONS) { add(fam.husb, p.id, gen + 1); add(fam.wife, p.id, gen + 1); }
+    };
+    add(first, null, 1);
+    return {title, sample: false, mode: 'ancestors', people};
+  }
+  // family: climb the father's line (else the mother's), leaving room below for two generations after the first person
+  let top = first;
+  for (let up = 0; up < GED_GENERATIONS - 3; up++) {
+    const fam = recs[recs[top].famc], next = fam && [fam.husb, fam.wife].find(isIndi);
+    if (!next) break;
+    top = next;
+  }
+  const queue = [{gid: top, parent: null, gen: 1}];                   // breadth first, so whole generations come in together
+  while (queue.length && people.length < GED_MAX_PEOPLE) {
+    const {gid, parent, gen} = queue.shift(), r = recs[gid];
+    const p = person(gid, {parent});
+    const fams = r.fams.map(f => recs[f]).filter(Boolean);
+    const spouse = fams.map(f => f.husb === gid ? f.wife : f.husb).find(isIndi);
+    if (spouse) person(spouse, {spouse: p.id});                         // the tree shows one partner: the first spouse
+    if (gen < GED_GENERATIONS) for (const c of new Set(fams.flatMap(f => f.chil))) if (isIndi(c)) queue.push({gid: c, parent: p.id, gen: gen + 1});
+  }
+  return {title, sample: false, people};
+}
+let gedKind = 'ancestors';
+function openGedcom(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const next = gedcomToState(String(reader.result), file.name.replace(/\.(ged|gedcom)$/i, ''), gedKind);
+    if (!next) { $('#status').textContent = 'No people found in ' + file.name; return; }
+    if (hcId) hideCard(true);
+    snap(); state = next; sel = null; fresh = null; setMenu(false); render(); save();
+    if (!(T && mode3d)) stage.scrollTo({left: (stage.scrollWidth - stage.clientWidth) / 2, top: stage.scrollHeight});
+  };
+  reader.onerror = () => { $('#status').textContent = "Couldn't read " + file.name; };
+  reader.readAsText(file);
+}
+$('#gedBtn').addEventListener('click', () => { gedKind = 'ancestors'; $('#gedFile').click(); });
+$('#gedDescBtn').addEventListener('click', () => { gedKind = 'family'; $('#gedFile').click(); });
+$('#gedFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openGedcom(f); });
 
 // ---------- hover card (view + edit in place) ----------
 const hc = $('#hc'); let hcPhoto, hcId = null, hcAnchor = null, hcEdit = false, hcPin = false, hcDel = false, hcShowT = 0, hcHideT = 0;

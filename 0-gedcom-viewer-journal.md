@@ -1,5 +1,10 @@
 # GEDCOM Viewer Journal
 
+## 2026-12-11
+
+* **Family view: spouses, siblings and descendants** — a second menu item, "Open GEDCOM file: family…", climbs from the first person up the father's line (else the mother's), at most 5 generations, and draws everyone descended from there, with each person's first spouse beside them. It stops at 8 generations or 400 people (`GED_MAX_PEOPLE`), filling one generation before the next, so the cap trims only the youngest. The tree shows one partner per person, so a second marriage's children hang from the person, beside the first spouse. Checked in headless Chrome: the master tree gives 21 people over 5 generations from George Armour; royal92 reaches the 400-person cap from George I, Victoria included; and the ancestors item still gives 47
+* **Theo family tree opens GEDCOM files** — `viewers/Theo-family-tree.html` has "Open GEDCOM file: ancestors…" in its Options menu. It draws the ancestors of the file's first person (usually the home person) up to 8 generations (`GED_GENERATIONS`), with names, birth and death years ("c." for ABT, EST and CAL dates) and birth and death places as the note. Someone reached by two lines of descent appears on both, as a copy. The file stays on the computer; the tree replaces the one showing, is saved in the browser like any edit, and Undo brings the old one back. Checked in headless Chrome: the master tree gives 47 people over 7 generations from me, and royal92 28 people over 8 generations from Victoria
+
 ## 2026-12-05
 
 * **Family tree files fetched fresh** — `loadFile` now fetches with `cache: 'no-cache'`, as the reader has since 1.5.2, so a tree just pushed to the genealogy repo shows at once instead of up to 10 minutes later. Checked in headless Chrome: the master tree loads (122 people, with the 47 new placeholder siblings) and the Kennedy sample still loads from `file://` (42 people), fetched as `no-cache`
