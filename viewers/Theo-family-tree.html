@@ -196,7 +196,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 let state;
 try { state = JSON.parse($('#data').textContent); } catch { state = {title:'My family tree', people:[]}; }
 let view = 1, T = null, mode3d = true, avatarsOnly = false, api = null, sel = null, fresh = null, undoStack = [], saveT = null, confirmDel = false, confirmFresh = false;
-const LS = 'family-tree-v1';
+const gedEmbedded = ($('#gedcom') || {}).textContent || '';                    // a GEDCOM file packaged inside the page, if any
+const LS = 'family-tree-v1' + (gedEmbedded.trim() ? '-' + state.title : '');   // a packaged tree keeps its own saved copy
 
 const svg = $('#tree'), stage = $('#stage');
 const isTree = p => !p.spouse;
@@ -971,7 +972,11 @@ function parseGedcom(text) {       // the INDI and FAM records, with only the li
   }
   return recs;
 }
-const gedYear = d => { const y = ((d || '').match(/\d{4}/) || [''])[0]; return y && /^(ABT|EST|CAL)/i.test(d) ? 'c. ' + y : y; };
+const gedYear = d => {   // a GEDCOM date as a short year: 1934, c. 1934, 1957/65, bef. 1965, aft. 1950
+  const ys = (d || '').match(/\d{4}/g) || [], y = ys[0] || '';
+  if (/^BET/i.test(d) && ys[1]) return y + '/' + (ys[1].slice(0, 2) === y.slice(0, 2) ? ys[1].slice(2) : ys[1]);
+  return !y ? '' : /^(ABT|EST|CAL)/i.test(d) ? 'c. ' + y : /^BEF/i.test(d) ? 'bef. ' + y : /^AFT/i.test(d) ? 'aft. ' + y : y;
+};
 function gedcomToState(text, title, kind, start) {   // start: a GEDCOM id to begin from; else the file's first person
   const recs = parseGedcom(text), isIndi = gid => recs[gid] && recs[gid].tag === 'INDI';
   const first = isIndi(start) ? start : Object.keys(recs).find(isIndi);
@@ -1019,7 +1024,8 @@ function gedcomToState(text, title, kind, start) {   // start: a GEDCOM id to be
   }
   return {title, sample: false, people};
 }
-let gedKind = 'ancestors', gedSource = null;   // the last GEDCOM file opened, kept until the page reloads
+let gedKind = 'ancestors';
+let gedSource = gedEmbedded.trim() ? {text: gedEmbedded, title: state.title} : null;   // the packaged file, or the last one opened (until reload)
 const gedId = p => p && '@' + p.id.replace(/_\d+$/, '') + '@';                  // tree id back to GEDCOM id (copies end _2, _3…)
 const inGedSource = p => !!(gedSource && p && gedSource.text.includes(`0 ${gedId(p)} INDI`));
 function drawGedcom(text, title, kind, start) {
