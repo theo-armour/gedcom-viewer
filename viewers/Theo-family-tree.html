@@ -137,7 +137,7 @@ button.warn{color:var(--acc)}button:disabled{opacity:.45;cursor:default}
 .pchip:hover{border-color:var(--leaf);background:color-mix(in srgb,var(--leaf) 8%,var(--bg))}
 .pchip i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--leaf);color:#fff;font:600 10px/24px Inter,system-ui,sans-serif;font-style:normal;text-align:center}.pchip.gone i{background:var(--sage)}
 .pchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hc dt{color:var(--mute)}#hc dd{margin:0;overflow-wrap:anywhere}
-.hc-note{font-size:14px;line-height:1.5;color:var(--ink);margin:8px 0 0;padding:0;background:none;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.hc-note{font-size:14px;line-height:1.5;color:var(--ink);margin:8px 0 0;padding:0 4px 0 0;background:none;white-space:pre-line;max-height:13.5em;overflow-y:auto}
 .hc-note[hidden]{display:none}.hc-acts{display:flex;gap:8px}.hc-acts button{flex:1;min-height:40px;padding:0 12px;font-size:14px}#hc .addrow{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.hint3d button{min-height:36px;padding:0 14px;font-size:14px}
 </style>
 <div class="main" data-k>
@@ -204,6 +204,7 @@ const kids = id => state.people.filter(p => isTree(p) && p.parent === id);
 const byId = id => id == null ? undefined : state.people.find(p => p.id === id);
 const rootP = () => state.people.find(p => isTree(p) && p.parent == null);
 const partnerOf = id => state.people.find(p => p.spouse === id);
+const partnersOf = id => state.people.filter(p => p.spouse === id);     // a person can have several partners, shown side by side
 const uid = () => Math.random().toString(36).slice(2, 9);
 const initials = n => { const w = (n || '').split(/\s+/).map(x => x.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean); return (w.length > 2 ? [w[0], w.at(-1)] : w).map(x => [...x][0].toUpperCase()).join('') || '?'; };
 const years = p => p.born || p.died ? `${p.born || '?'}–${p.died || ''}` : '';
@@ -230,7 +231,7 @@ function shrinkPhoto(file) {      // square-crop and shrink an uploaded image to
 }
 const descendants = id => kids(id).reduce((a, k) => a.concat(k.id, descendants(k.id)), []);
 const self = p => p.spouse ? byId(p.spouse) : p;                       // the person on the tree this card hangs from
-const parentsOf = p => { if (!p || p.spouse || p.parent == null) return []; return [byId(p.parent), partnerOf(p.parent)].filter(Boolean); };
+const parentsOf = p => { if (!p || p.spouse || p.parent == null) return []; return [byId(p.parent), byId(p.otherParent) || partnerOf(p.parent)].filter(Boolean); };
 const childrenOf = p => kids(self(p).id);
 const siblingsOf = p => p.spouse || p.parent == null ? [] : kids(p.parent).filter(k => k.id !== p.id);
 // Ancestors mode (state.mode === 'ancestors'): the trunk is the youngest person and each branch leads to a parent,
@@ -278,7 +279,7 @@ function render() {
 
   const box = stage.clientWidth, small = box < 600;
   const AV = avatarsOnly, CW = AV ? 50 : small ? 150 : 178, CH = AV ? 50 : 54, GC = AV ? 12 : 14, GAP = AV ? 30 : small ? 16 : 22, SY = AV ? 120 : small ? 132 : 150, FW = AV ? 100 : CW, padX = 70, top = AV ? 90 : 80, bottom = 130;
-  const nodeW = p => partnerOf(p.id) ? CW * 2 + GC : CW, sw = {}, pos = {};
+  const nodeW = p => CW + partnersOf(p.id).length * (CW + GC), sw = {}, pos = {};
   let maxD = 0;
   const width = p => sw[p.id] = Math.max(nodeW(p), kids(p.id).reduce((a, k, i) => a + width(k) + (i ? GAP : 0), 0));
   width(root);
@@ -296,7 +297,11 @@ function render() {
   const base = top + CH / 2 + maxD * SY;
   const offX = (W - (sw[root.id] + padX * 2)) / 2;          // centre trees narrower than the minimum width
   const X = id => padX + offX + pos[id].x, Y = id => base - pos[id].d * SY;
-  const own = p => partnerOf(p.id) ? X(p.id) - (CW + GC) / 2 : X(p.id);   // centre of a person's own card
+  const own = p => X(p.id) - partnersOf(p.id).length * (CW + GC) / 2;   // centre of a person's own card; partners follow to the right
+  const branchX = c => {                   // where a child's branch starts: the couple's centre, or with several partners, the one they were born to
+    const par = byId(c.parent), pts = partnersOf(c.parent), i = pts.findIndex(q => q.id === c.otherParent);
+    return pts.length < 2 ? X(c.parent) : i < 0 ? own(par) : own(par) + (i + 1) * (CW + GC);
+  };
   svg.setAttribute('width', Math.round(W * scale)); svg.setAttribute('height', Math.round(H * scale)); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const q = hitQ();
   const rx = X(root.id), gy = H - 46, w0 = Math.min(38, 20 + maxD * 4);
@@ -324,16 +329,16 @@ function render() {
   let br = '', fA = '', fB = '', fC = '', lf = '', cards = '', masks = '', blos = '';
   for (const p of state.people) {
     if (!isTree(p) || !pos[p.id]) continue;
-    const y = Y(p.id), pt = partnerOf(p.id), isNew = p.id === fresh, r = rnd('f' + p.id);
+    const y = Y(p.id), pts = partnersOf(p.id), isNew = p.id === fresh, r = rnd('f' + p.id);
     if (p.parent != null) {
-      const px = X(p.parent), py = Y(p.parent), cx = own(p), cy = y + CH / 2, d = pos[p.id].d;
+      const px = branchX(p), py = Y(p.parent), cx = own(p), cy = y + CH / 2, d = pos[p.id].d;
       const wa = Math.max(7, w0 * .95 - (d - 1) * 8), wb = Math.max(4, wa * .55);
       const A = [px, py], B = [px, py - SY * .45], C = [cx, cy + SY * .4], D = [cx, cy];
       const mid = `M${A[0]} ${A[1]}C${B[0]} ${B[1]} ${C[0]} ${C[1]} ${D[0]} ${D[1]}`, mid2 = `transform="translate(${f1(-wa * .18)} 0)"`;
       let g = `<path class="bark" d="${taper(A, B, C, D, wa, wb)}"/><path class="hl" stroke-width="${f1(Math.max(1.5, wa * .16))}" d="${mid}" ${mid2}/>`;
       if (isNew) { const mid3 = 'gm' + esc(p.id); masks += `<mask id="${mid3}" maskUnits="userSpaceOnUse"><path class="grow" pathLength="1" d="${mid}" stroke="#fff" fill="none" stroke-width="${wa * 2.4}" stroke-linecap="round"/></mask>`; g = `<g mask="url(#${mid3})">${g}</g>`; }
       br += g;
-      const centres = pt ? [own(p), own(p) + CW + GC] : [own(p)], pop = isNew ? ' class="pop"' : '';
+      const centres = [own(p), ...pts.map((_, i) => own(p) + (i + 1) * (CW + GC))], pop = isNew ? ' class="pop"' : '';
       let a1 = '', b1 = '', c1 = '';
       for (const x of centres) {
         for (let i = 0; i < 10; i++) a1 += `<circle cx="${f1(x + (r() - .5) * FW * 1.25)}" cy="${f1(y - 2 + (r() - .5) * FW * .55)}" r="${f1(FW * (.17 + r() * .14))}"/>`;
@@ -344,9 +349,11 @@ function render() {
       for (const x of centres) for (let i = 0; i < (AV ? 5 : 8); i++) fl1 += `<use href="#bl${i % 3}" x="${f1(x + (r() - .5) * FW * 1.2)}" y="${f1(y - 12 + (r() - .5) * FW * .6)}"/>`;
       fA += `<g${pop}>${a1}</g>`; fB += `<g${pop}>${b1}</g>`; fC += `<g${pop}>${c1}</g>`; blos += `<g${pop}>${fl1}</g>`;
     }
-    if (pt) cards += `<g class="tie"><line x1="${own(p) + CW / 2 - 2}" y1="${y}" x2="${own(p) + CW / 2 + GC + 2}" y2="${y}"/></g>`;
     cards += card(p, own(p), y, q);
-    if (pt) cards += card(pt, own(p) + CW + GC, y, q);
+    pts.forEach((pt, i) => {
+      const x = own(p) + (i + 1) * (CW + GC);
+      cards += `<g class="tie"><line x1="${x - CW / 2 - GC - 2}" y1="${y}" x2="${x - CW / 2 + 2}" y2="${y}"/></g>` + card(pt, x, y, q);
+    });
   }
   function card(p, x, y, q) {
     const L = x - CW / 2, sub = years(p), cls = ['node', p.spouse ? 'pt' : '', p.died ? 'gone' : '', p.id === sel ? 'sel' : '', q && nm(p).toLowerCase().includes(q) ? 'hit' : ''].join(' ');
@@ -545,10 +552,11 @@ function init3D() {
       const n = t.nodes[tag.dataset.id]; if (!n) continue;
       const m = n.pair ? t.nodes[n.pair] : n;
       if (!m || !m.vis) { tag.style.visibility = 'hidden'; continue; }
-      let x = m.sx; const s = m.s, pn = m.partner && t.nodes[m.partner];
-      if (pn && m.tag && pn.tag) {
-        const wa = m.tag._w || 160, wb = pn.tag._w || 160, total = (wa + 10 + wb) * s;
-        x = m.sx - total / 2 + (n.pair ? (wa + 10 + wb / 2) : wa / 2) * s;
+      let x = m.sx; const s = m.s;
+      if (m.partners) {                         // the person's tag, then each partner's, in a row centred on the person
+        const row = [m, ...m.partners.map(id => t.nodes[id])], ws = row.map(r => (r.tag && r.tag._w) || 160);
+        const total = ws.reduce((a, b) => a + b, 0) + 10 * (row.length - 1), j = Math.max(0, row.indexOf(n));
+        x = m.sx + (ws.slice(0, j).reduce((a, b) => a + b + 10, 0) + ws[j] / 2 - total / 2) * s;
       }
       tag.style.visibility = '';
       tag.style.transform = `translate(${x.toFixed(1)}px,${m.sy.toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(3)})`;
@@ -767,7 +775,7 @@ function build3D() {
   });
   for (const p of state.people) {
     const sp = p.spouse && t.nodes[p.spouse]; if (!sp) continue;
-    t.nodes[p.id] = {pos: sp.pos, anchor: sp.anchor, pair: p.spouse}; sp.partner = p.id;
+    t.nodes[p.id] = {pos: sp.pos, anchor: sp.anchor, pair: p.spouse}; (sp.partners ||= []).push(p.id);
   }
   // frame the camera when the tree changes size
   const top = TH + maxD * SY + 110, span = RX * maxD + 140;
@@ -935,14 +943,14 @@ $('#recenter').addEventListener('click', () => setMenu(false));
 
 // ---------- open a local GEDCOM file ----------
 // "ancestors" draws the ancestors of the file's first person (usually the home person), up to GED_GENERATIONS.
-// "family" draws the descendants of that person's earliest father-line ancestor, with spouses and siblings.
+// "family" draws the descendants of that person's earliest father-line ancestor, with every spouse and all siblings.
 const GED_GENERATIONS = 8, GED_MAX_PEOPLE = 400;
 function parseGedcom(text) {       // the INDI and FAM records, with only the lines this tree uses
   const recs = {}; let rec = null, sub = '';
   for (const line of text.replace(/^﻿/, '').split(/\r?\n/)) {
     const m = line.match(/^\s*(\d+)\s+(?:(@[^@]+@)\s+)?(\S+)(?:\s(.*))?$/); if (!m) continue;
     const [, lv, id, tag, val = ''] = m;
-    if (lv === '0') { rec = id && (tag === 'INDI' || tag === 'FAM') ? (recs[id] = {tag, name: '', famc: '', husb: '', wife: '', fams: [], chil: [], dead: false, BIRT: {}, DEAT: {}}) : null; continue; }
+    if (lv === '0') { rec = id && (tag === 'INDI' || tag === 'FAM') ? (recs[id] = {tag, name: '', famc: '', husb: '', wife: '', fams: [], chil: [], dead: false, BIRT: {}, DEAT: {}, educ: [], occu: [], homes: [], notes: []}) : null; continue; }
     if (!rec) continue;
     if (lv === '1') {
       sub = tag;
@@ -951,7 +959,15 @@ function parseGedcom(text) {       // the INDI and FAM records, with only the li
       if (tag === 'HUSB' || tag === 'WIFE') rec[tag.toLowerCase()] = val.trim();
       if (tag === 'FAMS' || tag === 'CHIL') rec[tag.toLowerCase()].push(val.trim());
       if (tag === 'DEAT' || tag === 'BURI') rec.dead = true;
+      if ((tag === 'EDUC' || tag === 'OCCU') && val.trim()) rec[tag.toLowerCase()].push(val.trim());
+      if (tag === 'RESI') rec.homes.push({});
+      if (tag === 'NOTE') { if (val.startsWith('@')) sub = 'NOTE-LINK'; else rec.notes.push(val); }   // shared note records are skipped
     } else if (lv === '2' && (sub === 'BIRT' || sub === 'DEAT') && (tag === 'DATE' || tag === 'PLAC') && !rec[sub][tag]) rec[sub][tag] = val.trim();
+    else if (lv === '2' && sub === 'RESI' && (tag === 'ADDR' || tag === 'DATE')) rec.homes.at(-1)[tag] = val.trim();
+    // A note's CONT lines are mostly wrapped text, so join them with a space;
+    // start a new line only where a labelled part begins, like "UNCERTAIN:" or "USF (S18):".
+    else if (lv === '2' && sub === 'NOTE' && rec.notes.length && (tag === 'CONT' || tag === 'CONC'))
+      rec.notes[rec.notes.length - 1] += (tag === 'CONC' ? '' : /^[A-Z][A-Z0-9.' ]*[A-Z0-9]( \([^)]*\))?:/.test(val) ? '\n' : ' ') + val;
   }
   return recs;
 }
@@ -965,7 +981,14 @@ function gedcomToState(text, title, kind) {
     const r = recs[gid], base = gid.replace(/[^\w-]/g, ''); let id = base, n = 1;
     while (used.has(id)) id = base + '_' + ++n;
     used.add(id);
-    const note = [r.BIRT.PLAC && `Born in ${r.BIRT.PLAC}.`, r.DEAT.PLAC && `Died in ${r.DEAT.PLAC}.`].filter(Boolean).join(' ');
+    const homes = r.homes.filter(h => h.ADDR).map(h => h.ADDR + (h.DATE ? ` (${h.DATE})` : ''));
+    const note = [   // one paragraph per kind of fact, then the file's own notes
+      [r.BIRT.PLAC && `Born in ${r.BIRT.PLAC}.`, r.DEAT.PLAC && `Died in ${r.DEAT.PLAC}.`].filter(Boolean).join(' '),
+      r.educ.length && 'Education: ' + r.educ.join('; '),
+      r.occu.length && 'Work: ' + r.occu.join('; '),
+      homes.length && 'Homes: ' + homes.join('; '),
+      ...r.notes
+    ].filter(Boolean).join('\n\n');
     const p = Object.assign({id, name: r.name || 'Unnamed', born: gedYear(r.BIRT.DATE), died: gedYear(r.DEAT.DATE) || (r.dead ? '?' : ''), note}, extra);
     people.push(p); return p;
   };
@@ -987,12 +1010,12 @@ function gedcomToState(text, title, kind) {
   }
   const queue = [{gid: top, parent: null, gen: 1}];                   // breadth first, so whole generations come in together
   while (queue.length && people.length < GED_MAX_PEOPLE) {
-    const {gid, parent, gen} = queue.shift(), r = recs[gid];
-    const p = person(gid, {parent});
-    const fams = r.fams.map(f => recs[f]).filter(Boolean);
-    const spouse = fams.map(f => f.husb === gid ? f.wife : f.husb).find(isIndi);
-    if (spouse) person(spouse, {spouse: p.id});                         // the tree shows one partner: the first spouse
-    if (gen < GED_GENERATIONS) for (const c of new Set(fams.flatMap(f => f.chil))) if (isIndi(c)) queue.push({gid: c, parent: p.id, gen: gen + 1});
+    const {gid, parent, otherParent, gen} = queue.shift(), seen = new Set();
+    const p = person(gid, {parent, otherParent});
+    for (const fam of recs[gid].fams.map(f => recs[f]).filter(Boolean)) {   // each marriage: the spouse, then their children
+      const spouse = fam.husb === gid ? fam.wife : fam.husb, pt = isIndi(spouse) ? person(spouse, {spouse: p.id}) : null;
+      if (gen < GED_GENERATIONS) for (const c of fam.chil) if (isIndi(c) && !seen.has(c)) { seen.add(c); queue.push({gid: c, parent: p.id, otherParent: pt && pt.id, gen: gen + 1}); }
+    }
   }
   return {title, sample: false, people};
 }
@@ -1034,10 +1057,10 @@ function fillCard() {
     hcPhoto = undefined; showPendingPhoto(p);
     return;
   }
-  const ps = parentsOf(p), pt = p.spouse ? byId(p.spouse) : partnerOf(p.id), c = can(p);
+  const ps = parentsOf(p), pts = p.spouse ? [byId(p.spouse)].filter(Boolean) : partnersOf(p.id), c = can(p);
   const rows = [];
   if (!p.spouse && ps.length) rows.push(ancestorsMode() ? ['Child', ps.slice(0, 1)] : ['Parents', ps]);
-  if (pt) rows.push([p.spouse ? 'Partner of' : 'Partner', [pt]]);
+  if (pts.length) rows.push([p.spouse ? 'Partner of' : pts.length > 1 ? 'Partners' : 'Partner', pts]);
   const sb = siblingsOf(p); if (sb.length) rows.push([ancestorsMode() ? 'Partner' : 'Siblings', sb]);
   const ch = childrenOf(p); if (ch.length) rows.push([ancestorsMode() ? 'Parents' : 'Children', ch]);
   hc.innerHTML = `<div class="hc-hd"><div class="hc-av"></div><div class="hc-id"><div class="hc-nm"></div><div class="hc-yr"></div><p class="hc-note"></p></div><button class="hc-ed" data-hc="edit" aria-label="Edit, add relatives or delete" title="Edit"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button></div>
