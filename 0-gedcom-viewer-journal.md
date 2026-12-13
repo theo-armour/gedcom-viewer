@@ -1,5 +1,13 @@
 # GEDCOM Viewer Journal
 
+## 2026-12-12
+
+* **Both viewers now live in `viewers/`** — `index.html` became `viewers/family-tree-2d.html` (Family Tree 2D) and `viewers/Theo-family-tree.html` became `viewers/family-tree-3d.html` (Family Tree 3D), moved with `git mv` so their history follows. Lowercase, hyphenated names keep the web addresses clean (no `%20`)
+* **Family Tree 2D paths** — `../favicon.ico` and `../sample-ged-files/`; title and heading now "Family Tree 2D". Its links to the genealogy site and to this repo's READMEs were already full addresses. Checked in headless Chrome: a `#wiki=` link opens the master tree on me, the Kennedy sample loads, no errors
+* **Links rewritten in the genealogy repo** — all 133 links to `theo-armour.github.io/gedcom-viewer/` (128 of them `#` links, 124 from Wiki biographies) now point to `viewers/family-tree-2d.html`, in 127 files; the old redirect page and the AGENTS.md rule follow. The collection repo's bare "Rendered:" link to the site root stays: the root now opens TooToo, which links to both viewers
+* **README and AGENTS.md** — describe the two viewers and TooToo as the front page; the backup rule is now one `<name>.html.bak` per viewer, and AGENTS.md warns that renaming `family-tree-2d.html` breaks the Wiki links
+* **TooToo as the front page** — `index.html` is now a TooToo r8 install, appName "GEDCOM Viewer" with a description naming both viewers (approved by me), written into its config block, `<title>` and description tag; it differs from `releases/r8/index.html` only there. Opened via `file://`, it offers to browse the folder or GitHub as expected. Added to the TooToo repo's INSTALL-LIST
+
 ## 2026-12-11
 
 * **A tree can be packaged as one file** — `viewers/Theo-family-tree.html` now reads a GEDCOM file kept inside the page (`<script id="gedcom" type="text/plain">`), so "Family from here" and "Ancestors from here" work without opening a file; such a page saves edits under its own browser key (`family-tree-v1-<title>`), so it never mixes with the main viewer's tree. First used for a private family tree kept outside this repo: built in headless Chrome and checked in a fresh browser and in one that already held another tree

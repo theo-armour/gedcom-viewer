@@ -1,0 +1,2105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="revised" content="2026-12-12 16:32">
+<meta name="version" content="1.5.2">
+<title>Family Tree 2D</title>
+<link rel="icon" href="../favicon.ico">
+<style>
+:root {
+  --bg: #f6f2ea;
+  --card: #fffdf8;
+  --ink: #26221c;
+  --muted: #6b6457;
+  --line: #b9ae9a;
+  --border: #ddd4c3;
+  --hl: #c8641a;
+  --b0: #8a2f2a;
+  --b1: #2f5d7c;
+  --b2: #4d6b2f;
+  --b3: #8a6a1f;
+  --neutral: #8b8170;
+  --male: #2f5d7c;
+  --female: #8a2f2a;
+  --gap: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1915;
+    --card: #26231d;
+    --ink: #ece6d9;
+    --muted: #a59c8b;
+    --line: #6a6253;
+    --border: #3b362c;
+    --hl: #f0a35e;
+    --b0: #d9776f;
+    --b1: #7fb2d6;
+    --b2: #a3c47c;
+    --b3: #d6b25e;
+    --neutral: #8f8676;
+    --male: #7fb2d6;
+    --female: #d9776f;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; display: flex; flex-direction: column;
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header { padding: 12px 16px 8px; }
+h1 { margin: 0; font: 600 24px/1.2 Georgia, "Times New Roman", serif; }
+h1 a { color: inherit; text-decoration: none; }
+h1 .gh { margin-right: 8px; color: var(--muted); }
+h1 .gh:hover { color: var(--ink); }
+h1 .gh svg { width: 20px; height: 20px; vertical-align: -1px; fill: currentColor; }
+.sub { margin: 2px 0 8px; color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.bar label { color: var(--muted); font-size: 13px; }
+select, button, .btn, input[type=search] {
+  font: inherit; color: var(--ink); background: var(--card);
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px;
+}
+#selFile { max-width: 24em; }   /* long repo paths */
+select:disabled { opacity: 0.45; cursor: default; }   /* not used by this layout */
+button, .btn { cursor: pointer; }
+button:hover, .btn:hover { border-color: var(--muted); }
+.bar .btn { color: var(--ink); font-size: 14px; }
+
+main {
+  flex: 1; min-height: 0; display: grid;
+  grid-template-columns: var(--left, 240px) var(--gap) 1fr var(--gap) var(--right, 330px);
+  padding: 0 16px;
+}
+/* the two panel separators: drag to resize, double-click to reset */
+.split { position: relative; cursor: col-resize; touch-action: none; }
+.split::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 1.5px);
+  width: 3px; border-radius: 2px;
+}
+.split:hover::after { background: var(--border); }
+.split.active::after { background: var(--hl); }
+body.resizing { cursor: col-resize; user-select: none; }
+aside {
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px; overflow-y: auto; min-height: 0;
+}
+#stage {
+  position: relative; min-height: 0; overflow: hidden;
+  border: 1px solid var(--border); border-radius: 8px;
+}
+#tree { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#tree.dragging { cursor: grabbing; }
+/* Fit and Full screen, in the chart's top right corner */
+.tools { position: absolute; right: 8px; top: 8px; display: flex; gap: 6px; }
+.tools button { font-size: 16px; line-height: 1; padding: 5px 7px; opacity: 0.8; }
+.tools button:hover { opacity: 1; }
+#stage:fullscreen { background: var(--bg); border: 0; border-radius: 0; }
+@media print { .tools { display: none; } }
+#msg { position: absolute; left: 12px; top: 8px; margin: 0; color: var(--muted); font-size: 13px; }
+.legend {
+  position: absolute; left: 12px; bottom: 8px; margin: 0; padding: 0; list-style: none;
+  display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted);
+}
+.legend li::before {
+  content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+  margin-right: 6px; background: var(--c); vertical-align: -1px;
+}
+
+#inpSearch { width: 100%; }
+#count { margin: 6px 0; color: var(--muted); font-size: 12.5px; }
+#list { margin: 0; padding: 0; list-style: none; }
+#list button, button.link {
+  display: block; width: 100%; text-align: left; border: 0; background: none;
+  padding: 3px 4px; border-radius: 4px;
+}
+#list button:hover, button.link:hover { background: var(--bg); }
+#list small, button.link small { color: var(--muted); }
+
+#details h2 { margin: 0; font: 600 19px/1.25 Georgia, "Times New Roman", serif; }
+#details h3 {
+  margin: 14px 0 4px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 3px;
+}
+#details .life { margin: 2px 0 8px; color: var(--muted); }
+#details figure { margin: 8px 0; }
+#details figure img { max-width: 100%; max-height: 260px; border-radius: 6px; display: block; }
+#details figcaption { font-size: 12px; color: var(--muted); }
+#details table { border-collapse: collapse; width: 100%; font-size: 13px; }
+#details td { vertical-align: top; padding: 2px 6px 2px 0; }
+#details td:first-child { color: var(--muted); white-space: nowrap; }
+#details .note { white-space: pre-wrap; font-size: 13px; margin: 4px 0; }
+#details summary { cursor: pointer; color: var(--muted); margin-top: 12px; }
+#details pre { font-size: 11.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#details ul { margin: 4px 0; padding-left: 18px; font-size: 13px; }
+#details a { color: var(--b1); }
+.rel { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+
+footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
+
+/* biography reader: a README from the genealogy Wiki, over the tree */
+#reader {
+  width: min(920px, calc(100vw - 32px)); height: calc(100vh - 48px); max-height: none;
+  padding: 0; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--card); color: var(--ink);
+}
+#reader[open] { display: flex; flex-direction: column; }
+#reader::backdrop { background: rgb(0 0 0 / 0.45); }
+.reader-bar {
+  display: flex; gap: 8px; align-items: center; padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.reader-bar .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.reader-bar a { color: var(--b1); }
+#readerBody { flex: 1; overflow-y: auto; padding: 8px 24px 32px; font-size: 15px; line-height: 1.55; }
+.md h1, .md h2, .md h3 { font-family: Georgia, "Times New Roman", serif; line-height: 1.25; }
+.md h1 { font-size: 28px; margin: 12px 0 8px; }
+.md h2 { font-size: 21px; margin: 24px 0 6px; border-bottom: 1px solid var(--border); padding-bottom: 3px; }
+.md h3 { font-size: 17px; margin: 18px 0 4px; }
+.md h4, .md h5, .md h6 { font-size: 15px; margin: 14px 0 4px; }
+.md a { color: var(--b1); }
+.md img { max-width: 100%; max-height: 480px; border-radius: 6px; }
+.md table { border-collapse: collapse; margin: 10px 0; font-size: 14px; display: block; overflow-x: auto; }
+.md th, .md td { border: 1px solid var(--border); padding: 4px 8px; vertical-align: top; }
+.md th { background: var(--bg); }
+.md blockquote { margin: 10px 0; padding: 2px 14px; border-left: 3px solid var(--line); color: var(--muted); }
+.md code { font-size: 13px; background: var(--bg); padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
+.md pre { background: var(--bg); padding: 8px; border-radius: 6px; overflow-x: auto; }
+.md pre code { background: none; padding: 0; }
+.md hr { border: 0; border-top: 1px solid var(--border); margin: 18px 0; }
+.md li { margin: 2px 0; }
+#details .bio button { border: 0; background: none; padding: 0; color: var(--b1); text-decoration: underline; cursor: pointer; }
+
+@media (max-width: 900px) {
+  html, body { height: auto; }
+  main { grid-template-columns: 1fr; gap: var(--gap); }
+  .split { display: none; }
+  #stage { height: 70vh; }
+  aside { max-height: 50vh; }
+}
+@media print {
+  .bar, aside, .split, footer, .sub { display: none; }
+  main { display: block; padding: 0; }
+  #stage { border: 0; height: 90vh; }
+}
+</style>
+<style id="svgStyle"></style>
+</head>
+<body>
+
+<header>
+  <h1><a class="gh" href="https://github.com/theo-armour/gedcom-viewer" title="Source on GitHub" aria-label="Source on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a><a href="" id="lnkTitle" title="Start fresh with the default file">Family Tree 2D 🌳</a></h1>
+  <p class="sub">Click: details · Double-click or Enter: make root · Arrows: move · Drag: pan · Scroll: zoom</p>
+  <div class="bar">
+    <label>File <select id="selFile"></select></label>
+    <label class="btn">📂 Open… <input type="file" id="inpFile" accept=".ged,.txt" hidden></label>
+    <button id="btnUrl" title="Load a GEDCOM file from a web address">🔗 URL…</button>
+    <label>Layout
+      <select id="selLayout">
+        <option value="horizontal">Horizontal</option>
+        <option value="vertical">Vertical</option>
+        <option value="fan">Fan (ancestors)</option>
+        <option value="family">Family</option>
+      </select>
+    </label>
+    <label>Colors
+      <select id="selColor">
+        <option value="branch">Family branch</option>
+        <option value="sex">Male / female</option>
+        <option value="none">None</option>
+      </select>
+    </label>
+    <label>Ancestors
+      <select id="selUp">
+        <option>1</option><option>2</option><option>3</option><option>4</option>
+        <option>5</option><option>6</option><option>7</option>
+      </select>
+    </label>
+    <label>Descendants
+      <select id="selDown">
+        <option>0</option><option>1</option><option>2</option><option>3</option>
+        <option>4</option><option>5</option>
+      </select>
+    </label>
+    <label title="Show the root's husbands or wives beside them in the horizontal, vertical and family layouts"><input type="checkbox" id="chkSpouses"> Spouses</label>
+    <label title="Show brothers and sisters: of the root and every ancestor in the horizontal and vertical trees, of the root in the family layout"><input type="checkbox" id="chkSiblings"> Siblings</label>
+    <select id="selSave" title="Save or print the chart">
+      <option value="">💾 Save…</option>
+      <option value="svg">SVG image</option>
+      <option value="png">PNG image</option>
+      <option value="print">Print / PDF</option>
+    </select>
+    <select id="selReadme" title="Read a README in the reader"><option value="">📄 Read me…</option></select>
+  </div>
+</header>
+
+<main>
+  <aside id="people">
+    <input type="search" id="inpSearch" placeholder="🔍 Search people">
+    <p id="count"></p>
+    <ul id="list"></ul>
+  </aside>
+
+  <div class="split" id="splitLeft" title="Drag to resize · double-click to reset"></div>
+
+  <section id="stage">
+    <svg id="tree" class="gv"><g id="viewport"></g></svg>
+    <p id="msg"></p>
+    <div class="tools">
+      <button id="btnFit" title="Fit the chart to the window" aria-label="Fit">⤢</button>
+      <button id="btnFull" title="Full screen (F) · Esc to leave" aria-label="Full screen">⛶</button>
+    </div>
+    <ul class="legend" id="legend"></ul>
+  </section>
+
+  <div class="split" id="splitRight" title="Drag to resize · double-click to reset"></div>
+
+  <aside id="details"></aside>
+</main>
+
+<dialog id="reader" aria-labelledby="readerTitle">
+  <div class="reader-bar">
+    <button id="btnReaderBack" title="Back to the previous page" hidden>← Back</button>
+    <span class="title" id="readerTitle"></span>
+    <a id="lnkReaderWiki" href="" target="_blank" rel="noopener">Open in Wiki ↗</a>
+    <button id="btnReaderClose" title="Close (Esc)">✕</button>
+  </div>
+  <div id="readerBody" class="md"></div>
+</dialog>
+
+<footer>
+  GEDCOM files stay exactly as exported — this page only reads them, and a file you open stays on your computer.
+  · <a href="https://github.com/theo-armour/gedcom-viewer">Source on GitHub</a> · v1.5.2
+</footer>
+
+<script>
+// ---------- Settings and state ----------
+
+// The family files and biographies live in the genealogy repo.
+const GENEALOGY = 'https://theo-armour.github.io/genealogy/';
+
+// GEDCOM files for the File menu. Only the master tree comes from the genealogy
+// repo (the exports there hold living people). Samples sit beside this page.
+const FILES_FOLDER = 'GEDCOM-files/';           // left off the menu labels
+const SAMPLES_FOLDER = '../sample-ged-files/';  // in this repo, one folder up from this page
+const DEFAULT_FILE = FILES_FOLDER + 'armour-genealogy.ged';
+// Privacy: living people are left out of every file, except me (my Wiki folder).
+// Someone counts as living with no death or burial record and a birth in the last LIVING_YEARS.
+const ME = 'Norman-Theo-Armour-III-1947';
+const LIVING_YEARS = 110;
+
+const FILES = [
+  DEFAULT_FILE,
+  SAMPLES_FOLDER + 'bronte.ged',
+  SAMPLES_FOLDER + 'gramps-sample.ged',
+  SAMPLES_FOLDER + 'kennedy.ged',
+  SAMPLES_FOLDER + 'pres2020.ged',
+  SAMPLES_FOLDER + 'royal92.ged',
+  SAMPLES_FOLDER + 'shakespeare.ged'
+];
+
+// Wiki folders: 'folder|page|photo'. Page defaults to 'README-' + folder (spaces as dashes) + '.md'.
+// Add a line here when a new person gets a Wiki folder.
+const WIKI_PATH = GENEALOGY + 'Wiki/';
+// ?owner&repo make TooToo browse the genealogy repo, whatever it last opened.
+const WIKI_LINK = GENEALOGY + 'index.html?owner=theo-armour&repo=genealogy#Wiki/';
+const WIKI = [
+  'Albert-Cameron-Burrage-III-1919-1944',
+  'Albert-Cameron-Burrage-Jr-1886-1978',
+  'Albert-Cameron-Burrage-Sr-1859-1931||images/albert-burrage.jpg',
+  'Alexander-Fyodorovich-Trepov-1862-1928||images/alexander-trepov.jpg',
+  'Alexander-Sergeyevich-Kudashev-1872-1917||images/alexander-kudashev-1895.jpg',
+  'Alice-Hathaway-Haskell-Burrage-1861-1947',
+  'Allison-Armour-1951',
+  'Allison-Vincent-Armour-1863-1941||images/allison-armour.jpg',
+  'Anastasia-Fyodorovna-Trepova-1849-1940||images/nieroth_anastasia_large.jpg',
+  'Anne-Bell-Burrage-1890-1983||images/anne-burrage.jpg',
+  'Aurelia-Chamberlin-Burrage-1830-1899',
+  'Barbara-Allison-Armour-1826-1898',
+  'Barbara-Armour-Lowrie-1889-1981',
+  'Cynthia-Burrage-Hovey-1921-1983',
+  'David-Fulton-1771-1843',
+  'Dmitri-Feodorovich-Trepov-1855-1906||images/dmitri-trepov-1905.jpg',
+  'Elisha-Haskell-Jr-1795-1880',
+  'Elizabeth-Russell-1835-1909',
+  'Erastus-Foote-1777-1856||images/erastus-foote.jpg',
+  'Erastus-Foote-Jr-1821-1893',
+  'Francis-Hathaway-Haskell-1830-1868',
+  'Francis-Meredyth-Whitehouse-1848-1938||images/Francis_M._Whitehouse_architect.jpg',
+  'Fyodor-Fyodorovich-Trepov-1809-1889||images/fyodor-trepov.jpg',
+  'Fyodor-Fyodorovich-Trepov-1854-1938||images/fyodor-trepov-junior-1915.jpg',
+  'Fyodor-Maximilianovich-von-Nieroth-1871-1952||images/Fyodor_M._Nirod.jpeg',
+  'George-Allison-Armour-1856-1936',
+  'George-Armour-1812-1881||images/george-armour.png',
+  'George-Claiborne-Watkins-1815-1872',
+  'George-Sanderson-Burrage-1823-1876||images/george-sanderson-burrage.jpeg',
+  'Harriette-Cobb-Foote-Armour-1859-1924',
+  'Ida-Watkins-Shirk-1864-1951',
+  'James-Cameron-Marshall-Shirk-1865-1918',
+  'James-Whitehill-Shirk-1832-1873||images/james-shirk.png',
+  'Katherine-Weems-1899-1989||images/Katharine-Lane-Weems.jpg',
+  'Maria-Sergeyevna-Kudasheva-1896-1990||images/1921-olive-snell-myra-koudachev-armour.jpg',
+  'Mary-Greenlee-Armour-Whitehouse-1868-1958',
+  'Mary-W-Marshall-Shirk-1833-1910',
+  'Maximilian-Carl-Benedict-von-Nieroth-1846-1914||images/nieroth_maximilian_large.jpg',
+  'Meredyth-Whitehouse-1891-1916',
+  'Nikolai-Alexandrovich-Kudashev-1868-1925',
+  'Nikolay-Danilovich-Kudashev-1784-1813||images/nikolay-kudashev.jpg',
+  'Norman-Armour-Jr-1920-1978',
+  'Norman-Armour-Sr-1887-1982||images/norman-armour.jpg',
+  'Norman-Theo-Armour-III-1947||images/theo-armour.jpg',
+  'Olga-Ericovna-von-Pistohlkors-1888-1963|README-Olga-Ericovna-von-Pistohlkors-1888-1963.md',
+  'Olga-Nikolaevna-Kudasheva-1840-1907',
+  'Olga-Valerianovna-Paley-1865-1929|README-Olga-Valerianovna-Paley-1865-1929.md|images/1890s-olga-paley-portrait.jpg',
+  'Sarah-Page-Wood-Foote-1826-1898',
+  'Sergei-Danilovich-Kudashev-1795-1862|README-Sergei-Danilovich-Kudashev-1795-1862.md',
+  'Sergei-Sergeyevich-Kudashev-1901-1991',
+  'Sergei-Vladimirovich-Kudashev-1863-1933||images/1903-ball-sergei-kudashev.jpeg',
+  'Sophia-Fulton-Watkins-1830-1865',
+  'Vera-Maximilianovna-Kudasheva-von-Nieroth-1874-1920||images/1900~-unknown-vera-von-neiroth.jpg',
+  'Vladimir-Fyodorovich-Trepov-1863-1918||images/1903-ball-vladimir-trepov.jpg',
+  'Vladimir-Sergeyevich-Kudashev-1833-1871',
+  'Walter-Lowrie-1868-1959||images/walter-lowrie.jpg',
+  'William-S-Fulton-1795-1844||images/william-fulton.jpg',
+  'Alexander-Sergeyevich-Kudashev-1830-1877',
+  'Alice-Russell-Hathaway-Haskell-1806-1880',
+  'Daniil-Ivanovich-Kudashev-1737-1816',
+  'Eliza-Carlton-Foote-1798-1880',
+  'Elizabeth-Savin-Fulton-1764-1829',
+  'Matilda-Frances-Nowland-Fulton-1803-1879',
+  'Sergei-Sergeyevich-Kudashev-1834-1915',
+  'Vera-Vasilyevna-Lukashevich-Trepova-1821-1866',
+  'Yekaterina-Sergeyevna-Baratova-Kudasheva-1764-1847',
+  'Achille-Pela-1921-1986',
+  'August-Friedrich-Woldemar-von-Pistohlkors-1822-1886',
+  'Emilie-Natalie-von-Harder-von-Pistohlkors-1829-1894',
+  'Erich-Gerhard-von-Pistohlkors-1853-1935',
+  'Lubov-Alexandrovna-Pishchevich-Horvat-1800-1849',
+  'Mathilde-de-Choiseul-Gouffier-Kudasheva-1806-1867',
+  'Nikolai-Antonovich-Horvat-1797-unknown',
+  'Olga-Sergeyevna-Kudasheva-Pela-1926-unknown',
+  'Olga-Vasilyevna-Meszaros-Karnovich-1826-1919',
+  'Sergio-Pela-1957',
+  'Valerian-Gavrilovich-Karnovich-1823-1891',
+];
+
+const settings = {
+  file: DEFAULT_FILE,
+  layout: 'fan',
+  color: 'branch',
+  up: 4,
+  down: 2,
+  siblings: false,   // show the root's brothers and sisters in the trees and the family view
+  spouses: true,     // show the root's spouses in the trees and the family view
+  left: 240,        // width of the people panel, in pixels
+  right: 330,        // width of the details panel
+  roots: {}          // remembered root person per file
+};
+
+const PANEL_DEFAULTS = { left: 240, right: 330 };
+const PANEL_MIN = 140;
+
+const state = {
+  records: {},       // every level-0 GEDCOM record by id
+  people: {},
+  families: {},
+  order: [],         // person ids in file order
+  wiki: [],          // parsed WIKI table
+  rootId: null,
+  selectedId: null,
+  view: { x: 0, y: 0, k: 1 },
+  bounds: { minX: 0, minY: 0, maxX: 1, maxY: 1 },
+  drag: null,
+  lastClick: null,   // { id, time } of the last click on a box, to spot a double-click
+  link: null,        // a #wiki= or #root= link from the address, used once when its file loads
+  split: null       // the panel separator being dragged
+};
+
+const STORAGE_KEY = 'gedcomViewerSettings';
+
+const loadSettings = () => {
+  try { Object.assign(settings, JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}); }
+  catch (err) { /* keep defaults */ }
+};
+
+const saveSettings = () => {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); }
+  catch (err) { /* storage unavailable */ }
+};
+
+// ---------- Small helpers ----------
+
+const $ = (id) => document.getElementById(id);
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const clip = (s, n) => (s.length > n ? s.slice(0, Math.max(1, n - 1)) + '…' : s);
+
+// lower case, accents removed: "Ferté" -> "ferte"
+const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+// first three letters of each word, used to compare names loosely
+const nameKeys = (s) => fold(s).split(/[^a-z]+/)
+  .filter((t) => t.length >= 3 && t !== 'von')
+  .map((t) => t.slice(0, 3));
+
+// ---------- GEDCOM parsing ----------
+
+const kid = (node, tag) => (node ? node.children.find((c) => c.tag === tag) : undefined);
+const kids = (node, tag) => (node ? node.children.filter((c) => c.tag === tag) : []);
+
+// val(person, 'BIRT', 'DATE') -> '28 JAN 1947'
+const val = (node, ...tags) => {
+  const found = tags.reduce((n, tag) => kid(n, tag), node);
+  return found ? found.value : '';
+};
+
+// Turns GEDCOM text into a table of records. Each record is a tree of
+// { tag, value, id, children }.
+const parseGedcom = (text) => {
+  const records = {};
+  const stack = [];
+  text.replace(/^﻿/, '').split(/\r?\n/).forEach((line) => {
+    const m = line.match(/^\s*(\d+) (?:(@[^@]+@) )?(\S+)(?: (.*))?$/);
+    if (!m) return;
+    const level = Number(m[1]);
+    const node = { tag: m[3], value: m[4] || '', id: m[2] || '', children: [] };
+    const parent = stack[level - 1];
+    if (node.tag === 'CONC' || node.tag === 'CONT') {
+      if (parent) parent.value += (node.tag === 'CONT' ? '\n' : '') + node.value;
+      return;
+    }
+    if (level === 0 && node.id) records[node.id] = node;
+    if (level > 0 && parent) parent.children.push(node);
+    stack[level] = node;
+    stack.length = level + 1;
+  });
+  return records;
+};
+
+const yearOf = (node, tag) => (val(node, tag, 'DATE').match(/\d{4}/) || [''])[0];
+
+const makePerson = (node) => {
+  const rawName = val(node, 'NAME');
+  const surname = (rawName.match(/\/([^/]*)\//) || ['', val(node, 'NAME', 'SURN')])[1].trim();
+  const name = rawName.replace(/\//g, ' ').replace(/\s+/g, ' ').trim() || '(no name)';
+  const birth = yearOf(node, 'BIRT');
+  const death = yearOf(node, 'DEAT');
+  return {
+    id: node.id, node, name, surname, birth, death,
+    sex: val(node, 'SEX').toUpperCase(),
+    life: birth || death ? `${birth || '?'}–${death}` : '',
+    keys: nameKeys(name + ' ' + val(node, 'NAME', '_MARNM')),
+    famc: kids(node, 'FAMC').map((c) => c.value),
+    fams: kids(node, 'FAMS').map((c) => c.value),
+    wiki: null
+  };
+};
+
+const addOnce = (list, item) => { if (!list.includes(item)) list.push(item); };
+
+const buildData = (records) => {
+  const people = {};
+  const families = {};
+  const order = [];
+  Object.values(records).forEach((node) => {
+    if (node.tag === 'INDI') { people[node.id] = makePerson(node); order.push(node.id); }
+    if (node.tag === 'FAM') {
+      families[node.id] = {
+        id: node.id, node,
+        husb: val(node, 'HUSB'), wife: val(node, 'WIFE'),
+        children: kids(node, 'CHIL').map((c) => c.value)
+      };
+    }
+  });
+  // make the links agree in both directions and drop ids that point nowhere
+  Object.values(families).forEach((fam) => {
+    fam.children = fam.children.filter((id) => people[id]);
+    if (!people[fam.husb]) fam.husb = '';
+    if (!people[fam.wife]) fam.wife = '';
+    [fam.husb, fam.wife].filter(Boolean).forEach((id) => addOnce(people[id].fams, fam.id));
+    fam.children.forEach((id) => addOnce(people[id].famc, fam.id));
+  });
+  Object.values(people).forEach((p) => {
+    p.famc = p.famc.filter((id) => families[id]);
+    p.fams = p.fams.filter((id) => families[id]);
+    p.famc.forEach((id) => addOnce(families[id].children, p.id));
+    p.wiki = findWiki(p);
+  });
+  // leave out living people, and every link to them
+  const hidden = new Set(order.filter((id) => isLiving(people[id], people, families) &&
+    !(people[id].wiki && people[id].wiki.folder === ME)));
+  hidden.forEach((id) => delete people[id]);
+  Object.values(families).forEach((fam) => {
+    fam.children = fam.children.filter((id) => people[id]);
+    if (!people[fam.husb]) fam.husb = '';
+    if (!people[fam.wife]) fam.wife = '';
+  });
+  return { people, families, order: order.filter((id) => !hidden.has(id)) };
+};
+
+// birth (or christening) year; failing that, a guess from the parents or the children
+const birthGuess = (p, people, families) => {
+  const own = p.birth || yearOf(p.node, 'CHR') || yearOf(p.node, 'BAPM');
+  if (own) return Number(own);
+  const years = (ids) => ids.map((id) => Number(people[id].birth)).filter(Boolean);
+  const parents = years(p.famc.flatMap((id) => [families[id].husb, families[id].wife]).filter(Boolean));
+  if (parents.length) return Math.max(...parents) + 25;
+  const children = years(p.fams.flatMap((id) => families[id].children));
+  return children.length ? Math.min(...children) - 25 : 0;
+};
+
+const isLiving = (p, people, families) => {
+  if (kid(p.node, 'DEAT') || kid(p.node, 'BURI')) return false;
+  const born = birthGuess(p, people, families);
+  return born > new Date().getFullYear() - LIVING_YEARS;
+};
+
+// the family a person was born into: the first with a parent recorded
+const birthFamily = (p) => p.famc.map((id) => state.families[id]).find((f) => f.husb || f.wife);
+
+const parentsOf = (p) => {
+  const fam = birthFamily(p);
+  return fam ? { father: fam.husb, mother: fam.wife } : { father: '', mother: '' };
+};
+
+const childrenOf = (p) => p.fams.flatMap((id) => state.families[id].children);
+
+// oldest first; people with no birth year go last, in file order
+const byBirth = (a, b) => (a.birth || 9999) - (b.birth || 9999);
+
+// ---------- Wiki biographies ----------
+
+const parseWiki = () => WIKI.map((row) => {
+  const [folder, page, photo] = row.split('|');
+  // Name-1859-1931, or Name-1951 for someone living
+  const m = folder.match(/^(.*?)-(\d{4})(?:-(\d{4}))?$/) || ['', folder, '', ''];
+  return {
+    folder, photo: photo || '',
+    page: page || 'README-' + folder.replace(/ /g, '-') + '.md',
+    keys: nameKeys(m[1]), birth: m[2], death: m[3] || ''
+  };
+});
+
+// A file can name a person's Wiki folder outright: 1 REFN <folder> / 2 TYPE Wiki
+// (the master tree does). A folder not in WIKI still links, without a photo.
+const wikiRef = (p) => {
+  const ref = kids(p.node, 'REFN').find((r) => r.children.some((c) => c.tag === 'TYPE' && /^wiki$/i.test(c.value.trim())));
+  if (!ref || !ref.value.trim()) return null;
+  const folder = ref.value.trim();
+  return state.wiki.find((w) => w.folder === folder) ||
+    { folder, photo: '', page: 'README-' + folder.replace(/ /g, '-') + '.md' };
+};
+
+// Otherwise a person matches a Wiki folder when the birth and death years are
+// the same and the names share a word. Living people need two shared words.
+const findWiki = (p) => {
+  const named = wikiRef(p);
+  if (named) return named;
+  if (!p.birth) return null;
+  return state.wiki.find((w) => {
+    if (w.birth !== p.birth || w.death !== p.death) return false;
+    const shared = w.keys.filter((k) => p.keys.includes(k)).length;
+    return shared >= (w.death ? 1 : 2);
+  }) || null;
+};
+
+// ---------- Tree building ----------
+
+// Ancestors: every node gets an Ahnentafel number (root 1, father 2n, mother 2n+1).
+const buildUp = (id, gen, ahn, up) => {
+  const node = { id, gen, ahn, up, key: 'a' + ahn, kids: [] };
+  if (gen < settings.up) {
+    const { father, mother } = parentsOf(state.people[id]);
+    if (father) node.kids.push(buildUp(father, gen + 1, ahn * 2, node));
+    if (mother) node.kids.push(buildUp(mother, gen + 1, ahn * 2 + 1, node));
+  }
+  return node;
+};
+
+const buildDown = (id, gen, up, key, seen) => {
+  const node = { id, gen, ahn: 0, up, key, kids: [] };
+  if (-gen < settings.down && !seen.has(id)) {
+    seen.add(id);
+    childrenOf(state.people[id]).forEach((childId, i) =>
+      node.kids.push(buildDown(childId, gen - 1, node, key + '-' + i, seen)));
+  }
+  return node;
+};
+
+const flatten = (node) => [node, ...node.kids.flatMap(flatten)];
+
+// An ancestor's brothers and sisters, from the family whose parents are drawn, oldest first.
+// They share the ancestor's column: the older ones before it, the younger ones after.
+const ancestorSiblings = (n) => {
+  const p = state.people[n.id];
+  const family = birthFamily(p).children.map((id) => state.people[id]).sort(byBirth);
+  const at = family.indexOf(p);
+  return family.filter((s) => s !== p).map((s, i) => ({
+    id: s.id, gen: n.gen, ahn: n.ahn, up: n, key: n.key + 's' + i, kids: [], sib: true,
+    older: family.indexOf(s) < at
+  }));
+};
+
+// Leaves get the next free slot; a parent sits in the middle of its children.
+// With withSibs, each ancestor whose parents are drawn brings its brothers and sisters:
+// if they'd overlap the boxes above them in the column, the ancestor and everything
+// behind it move down to make room.
+const placeSlots = (root, withSibs = false) => {
+  let next = 0;
+  const free = {};                       // per column: the first slot below the last block
+  const gap = withSibs ? 0.5 : 0;        // a little air between families in a column
+  const shift = (n, d) => flatten(n).forEach((x) => [x, ...x.sibs].forEach((b) => { b.slot += d; }));
+  const place = (n) => {
+    const leavesBefore = next;
+    n.kids.forEach(place);
+    n.sibs = withSibs && n.gen > 0 && n.kids.length ? ancestorSiblings(n) : [];
+    const older = n.sibs.filter((s) => s.older);
+    const younger = n.sibs.filter((s) => !s.older);
+    const lowest = n.gen in free ? free[n.gen] + older.length : -Infinity;
+    if (!n.kids.length) {
+      n.slot = Math.max(next, lowest);
+      next = n.slot + 1;
+    } else {
+      n.slot = (n.kids[0].slot + n.kids[n.kids.length - 1].slot) / 2;
+      const d = lowest - n.slot;
+      if (d > 0) {
+        // everything behind n was placed just now, so it moves as one piece
+        n.slot += d;
+        n.kids.forEach((k) => shift(k, d));
+        new Set(n.kids.flatMap(flatten).map((x) => x.gen)).forEach((g) => { free[g] += d; });
+        if (next > leavesBefore) next += d;
+      }
+    }
+    older.forEach((s, i) => { s.slot = n.slot - older.length + i; });
+    younger.forEach((s, i) => { s.slot = n.slot + 1 + i; });
+    free[n.gen] = n.slot + 1 + younger.length + gap;
+  };
+  place(root);
+};
+
+// which of the four grandparent lines an ancestor belongs to: 0..3, or -1
+const branchOf = (ahn) => {
+  if (ahn < 2) return -1;
+  const gen = Math.floor(Math.log2(ahn));
+  return gen === 1 ? (ahn - 2) * 2 : (ahn >> (gen - 2)) - 4;
+};
+
+const colorClass = (node) => {
+  const p = state.people[node.id];
+  if (settings.color === 'sex') return p.sex === 'M' ? 'c-m' : p.sex === 'F' ? 'c-f' : 'c-n';
+  if (settings.color === 'branch' && branchOf(node.ahn) >= 0) return 'c-b' + branchOf(node.ahn);
+  return 'c-n';
+};
+
+// keys of the nodes on the line from the selected person back to the root
+const highlightKeys = (nodes) => {
+  const keys = new Set();
+  let n = nodes.find((x) => x.id === state.selectedId);
+  while (n) { keys.add(n.key); n = n.up; }
+  return keys;
+};
+
+const nodeClasses = (n, hl) => [
+  'node', colorClass(n),
+  n.id === state.rootId ? 'root' : '',
+  n.id === state.selectedId ? 'sel' : '',
+  hl.has(n.key) ? 'hl' : ''
+].filter(Boolean).join(' ');
+
+// ---------- Drawing: horizontal and vertical trees ----------
+
+const BOX_W = 190;
+const BOX_H = 44;
+const PHOTO = 34;      // portrait size in a tree box
+
+// ---------- Portraits ----------
+// People with a Wiki photo get a round portrait. One clip path serves every
+// portrait: it's sized to each image's own box (objectBoundingBox).
+
+const photoUrl = (p) => (p.wiki && p.wiki.photo ? encodeURI(WIKI_PATH + p.wiki.folder + '/' + p.wiki.photo) : '');
+
+const PHOTO_DEFS = '<defs><clipPath id="clipPhoto" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5"/></clipPath></defs>';
+
+// a round portrait centred on cx, cy
+const portraitSvg = (url, cx, cy, size) => {
+  const x = (cx - size / 2).toFixed(1), y = (cy - size / 2).toFixed(1);
+  return `<image class="photo" href="${esc(url)}" x="${x}" y="${y}" width="${size}" height="${size}" ` +
+    `preserveAspectRatio="xMidYMid slice" clip-path="url(#clipPhoto)"/>` +
+    `<circle class="photo-ring" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${size / 2}"/>`;
+};
+
+// one person's box in the trees and the family view
+const boxSvg = (n, hl) => {
+  const p = state.people[n.id];
+  const photo = photoUrl(p);
+  // a portrait stands in for the 📖 mark, and leaves less room for the name
+  const mark = photo
+    ? portraitSvg(photo, BOX_W - 6 - PHOTO / 2, BOX_H / 2, PHOTO)
+    : p.wiki ? `<text class="yr" x="${BOX_W - 22}" y="34">📖</text>` : '';
+  return `<g class="${nodeClasses(n, hl)}" data-id="${esc(p.id)}" transform="translate(${n.x},${n.y})">
+    <title>${esc(p.name)} ${esc(p.life)}</title>
+    <rect class="box" width="${BOX_W}" height="${BOX_H}" rx="5"/>
+    <rect class="stripe" width="5" height="${BOX_H}" rx="2"/>
+    <text class="nm" x="13" y="18">${esc(clip(p.name, photo ? 21 : 26))}</text>
+    <text class="yr" x="13" y="34">${esc(p.life)}</text>
+    ${mark}
+  </g>`;
+};
+
+const boxBounds = (nodes) => {
+  const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
+  return {
+    minX: Math.min(...xs), minY: Math.min(...ys),
+    maxX: Math.max(...xs) + BOX_W, maxY: Math.max(...ys) + BOX_H
+  };
+};
+
+// The root's brothers and sisters, oldest first, in the root's own column:
+// the older ones before it, the younger ones after, leaving room for
+// `before` and `after` spouses beside the root.
+const siblingNodes = (root, before = 0, after = 0) => {
+  const p = state.people[root.id];
+  const ids = [...new Set(p.famc.flatMap((id) => state.families[id].children))];
+  const family = ids.map((id) => state.people[id]).sort(byBirth);
+  const at = family.indexOf(p);
+  return family
+    .map((s, i) => ({
+      id: s.id, gen: 0, ahn: 0, up: root, key: 's' + i, kids: [], sib: true,
+      slot: root.slot + i - at + (i < at ? -before : after)
+    }))
+    .filter((n) => n.id !== p.id);
+};
+
+// the root's spouses, in the order of the marriages in the file
+const spouseIds = (p) => p.fams
+  .map((fid) => { const fam = state.families[fid]; return fam.husb === p.id ? fam.wife : fam.husb; })
+  .filter(Boolean);
+
+// The root's spouses in the root's own column, as in the family view:
+// the first just after the root, the second just before, any others after the first.
+const spouseNodes = (root) => spouseIds(state.people[root.id]).map((id, k) => ({
+  id, gen: 0, ahn: 0, up: root, key: 'm' + k, kids: [], spouse: k,
+  slot: root.slot + (k === 1 ? -1 : k === 0 ? 1 : k)
+}));
+
+const drawTree = () => {
+  const vertical = settings.layout === 'vertical';
+  const up = buildUp(state.rootId, 0, 1, null);
+  const down = buildDown(state.rootId, 0, null, 'd', new Set());
+  placeSlots(up, settings.siblings);
+  placeSlots(down);
+
+  // slide the descendants so both halves share the root, then hang them off it
+  const shift = up.slot - down.slot;
+  const downNodes = flatten(down).slice(1);
+  downNodes.forEach((n) => { n.slot += shift; });
+  down.kids.forEach((n) => { n.up = up; });
+  const mateNodes = settings.spouses ? spouseNodes(up) : [];
+  const before = mateNodes.length > 1 ? 1 : 0;
+  const sibNodes = settings.siblings ? siblingNodes(up, before, mateNodes.length - before) : [];
+  const upNodes = flatten(up);
+  const nodes = [...upNodes, ...upNodes.flatMap((n) => n.sibs), ...downNodes, ...mateNodes, ...sibNodes];
+
+  nodes.forEach((n) => {
+    n.x = vertical ? n.slot * (BOX_W + 14) : n.gen * (BOX_W + 44);
+    n.y = vertical ? -n.gen * (BOX_H + 40) : n.slot * (BOX_H + 10);
+  });
+
+  const hl = highlightKeys(nodes);
+
+  const linkSvg = (n) => {
+    const a = n.up;
+    const away = n.gen > a.gen;     // n is an ancestor of a
+    const cls = hl.has(n.key) ? 'link hl' : 'link';
+    if (vertical) {
+      const x1 = a.x + BOX_W / 2, x2 = n.x + BOX_W / 2;
+      const y1 = away ? a.y : a.y + BOX_H, y2 = away ? n.y + BOX_H : n.y;
+      return `<path class="${cls}" d="M${x1},${y1}V${(y1 + y2) / 2}H${x2}V${y2}"/>`;
+    }
+    const y1 = a.y + BOX_H / 2, y2 = n.y + BOX_H / 2;
+    const x1 = away ? a.x + BOX_W : a.x, x2 = away ? n.x : n.x + BOX_W;
+    return `<path class="${cls}" d="M${x1},${y1}H${(x1 + x2) / 2}V${y2}H${x2}"/>`;
+  };
+
+  // a sibling joins their brother's or sister's line where it turns towards their parents
+  const sibLinkSvg = (n) => {
+    const r = n.up;
+    const cls = hl.has(n.key) ? 'link hl' : 'link';
+    if (vertical) {
+      const x1 = n.x + BOX_W / 2, x2 = r.x + BOX_W / 2, ym = r.y - 20;
+      return `<path class="${cls}" d="M${x1},${n.y}V${ym}H${x2}"/>`;
+    }
+    const xm = r.x + BOX_W + 22;
+    return `<path class="${cls}" d="M${n.x + BOX_W},${n.y + BOX_H / 2}H${xm}V${r.y + BOX_H / 2}"/>`;
+  };
+  // a spouse beside the root is joined straight across; one further off by a
+  // line that runs past the boxes between them
+  const spouseLinkSvg = (n) => {
+    const r = n.up;
+    const cls = hl.has(n.key) ? 'link hl' : 'link';
+    const beside = Math.abs(n.slot - r.slot) === 1;
+    const out = 6 + 4 * Math.max(0, n.spouse - 2);
+    if (vertical) {
+      const ym = r.y + BOX_H / 2;
+      if (beside) {
+        const [a, b] = n.x < r.x ? [n, r] : [r, n];
+        return `<path class="${cls}" d="M${a.x + BOX_W},${ym}H${b.x}"/>`;
+      }
+      const yb = r.y + BOX_H + out;
+      return `<path class="${cls}" d="M${r.x + BOX_W * 0.75},${r.y + BOX_H}V${yb}H${n.x + BOX_W / 2}V${n.y + BOX_H}"/>`;
+    }
+    if (beside) {
+      const [a, b] = n.y < r.y ? [n, r] : [r, n];
+      return `<path class="${cls}" d="M${r.x + BOX_W / 2},${a.y + BOX_H}V${b.y}"/>`;
+    }
+    const xb = r.x + BOX_W + out;
+    return `<path class="${cls}" d="M${r.x + BOX_W},${r.y + BOX_H * 0.75}H${xb}V${n.y + BOX_H / 2}H${n.x + BOX_W}"/>`;
+  };
+  const lineSvg = (n) => (n.sib ? sibLinkSvg(n) : n.spouse !== undefined ? spouseLinkSvg(n) : linkSvg(n));
+
+  // plain links first, highlighted links on top, then the boxes
+  const links = nodes.filter((n) => n.up);
+  const svg = PHOTO_DEFS + links.filter((n) => !hl.has(n.key)).map(lineSvg).join('') +
+    links.filter((n) => hl.has(n.key)).map(lineSvg).join('') +
+    nodes.map((n) => boxSvg(n, hl)).join('');
+
+  return { svg, bounds: boxBounds(nodes) };
+};
+
+// ---------- Drawing: family view ----------
+// One person with each spouse: the parents of both above, and the children of
+// each marriage below, oldest first. The first spouse sits to the right, the
+// second to the left, any others further right.
+
+const FAM_GAP = 14;              // between brothers and sisters
+const FAM_ROW = BOX_H + 56;      // from the top of one row to the next
+
+const hasParents = (n) => {
+  const { father, mother } = parentsOf(state.people[n.id]);
+  return Boolean(father || mother);
+};
+
+const drawFamily = () => {
+  const p = state.people[state.rootId];
+  const root = { id: p.id, ahn: 1, up: null, key: 'r', y: FAM_ROW };
+  const marriages = p.fams.map((fid, k) => {
+    const fam = state.families[fid];
+    const spouseId = fam.husb === p.id ? fam.wife : fam.husb;
+    // without Spouses ticked, each marriage's children hang from the root alone
+    return { fam, k, spouse: spouseId && settings.spouses ? { id: spouseId, ahn: 0, up: root, key: 'm' + k, y: FAM_ROW } : null };
+  });
+  const spouses = marriages.map((m) => m.spouse).filter(Boolean);
+
+  // brothers and sisters, if asked for, oldest first to the root's left, so their
+  // line to the parents crosses no one else's; the spouses then all go to the right
+  const ids = settings.siblings ? [...new Set(p.famc.flatMap((id) => state.families[id].children))] : [];
+  const sibs = ids.map((id) => state.people[id]).sort(byBirth)
+    .map((s, i) => ({ id: s.id, ahn: 0, up: root, key: 's' + i, y: FAM_ROW, sib: true }))
+    .filter((n) => n.id !== p.id);
+  const row = (sibs.length ? [...sibs, root, ...spouses] : [spouses[1], root, spouses[0], ...spouses.slice(2)])
+    .filter(Boolean);
+
+  // the middle row: wider gaps where both neighbours have parents to fit above
+  const withParents = (n) => !n.sib && hasParents(n);
+  row.forEach((n, i) => {
+    const prev = row[i - 1];
+    n.x = prev ? prev.x + BOX_W + (withParents(prev) && withParents(n) ? BOX_W + 60 : 60) : 0;
+  });
+
+  const nodes = [...row];
+  const lines = [];   // { keys, d }: a line lights up when any of its people is on the highlighted line
+
+  // each brother and sister joins the root's line just above the row
+  const rootMid = root.x + BOX_W / 2;
+  row.filter((n) => n.sib).forEach((n) => {
+    const ym = root.y - 14;
+    lines.push({ keys: [n.key], d: `M${rootMid},${root.y}V${ym}H${n.x + BOX_W / 2}V${n.y}` });
+  });
+
+  // parents, centred over their child (brothers and sisters share the root's)
+  row.filter((n) => !n.sib).forEach((child) => {
+    const { father, mother } = parentsOf(state.people[child.id]);
+    const ids = [father, mother].filter(Boolean);
+    if (!ids.length) return;
+    const cx = child.x + BOX_W / 2;
+    const pair = ids.map((id, i) => ({
+      id, ahn: child === root ? (id === father ? 2 : 3) : 0, up: child, key: child.key + 'p' + i, y: 0,
+      x: ids.length === 1 ? cx - BOX_W / 2 : i === 0 ? cx - BOX_W - 15 : cx + 15
+    }));
+    nodes.push(...pair);
+    const keys = pair.map((n) => n.key);
+    if (pair.length === 2) {
+      const ym = BOX_H / 2;
+      lines.push({ keys, d: `M${pair[0].x + BOX_W},${ym}H${pair[1].x}M${cx},${ym}V${child.y}` });
+    } else {
+      lines.push({ keys, d: `M${cx},${BOX_H}V${child.y}` });
+    }
+  });
+
+  // each marriage: a line between the couple, and a point below it where the children hang
+  const groups = marriages.map(({ fam, k, spouse }) => {
+    const rootMid = root.x + BOX_W / 2;
+    let dropX = rootMid, dropY = root.y + BOX_H;          // no spouse recorded: from the root
+    if (spouse && Math.abs(row.indexOf(spouse) - row.indexOf(root)) === 1) {
+      const [l, r] = spouse.x < root.x ? [spouse, root] : [root, spouse];
+      dropY = root.y + BOX_H / 2;
+      dropX = (l.x + BOX_W + r.x) / 2;
+      lines.push({ keys: [spouse.key], d: `M${l.x + BOX_W},${dropY}H${r.x}` });
+    } else if (spouse) {
+      // not side by side: the line runs under the boxes between them
+      const spouseMid = spouse.x + BOX_W / 2;
+      dropY = root.y + BOX_H + 8 * k;
+      dropX = (rootMid + spouseMid) / 2;
+      lines.push({ keys: [spouse.key], d: `M${rootMid},${root.y + BOX_H}V${dropY}H${spouseMid}V${root.y + BOX_H}` });
+    }
+    const kids = fam.children.map((id) => state.people[id]).sort(byBirth);
+    return { k, dropX, dropY, kids };
+  });
+
+  // children: each marriage's row centred under its drop point, pushed right if it would overlap
+  // lower for many marriages, so each one's line under the row stays above its children's
+  const childY = 2 * FAM_ROW + 14 * Math.max(0, marriages.length - 3);
+  let end = -Infinity;
+  groups.filter((g) => g.kids.length).sort((a, b) => a.dropX - b.dropX).forEach((g) => {
+    const width = g.kids.length * (BOX_W + FAM_GAP) - FAM_GAP;
+    const start = Math.max(g.dropX - width / 2, end + 40);
+    end = start + width;
+    const busY = childY - 20 - 6 * g.k;
+    g.kids.forEach((c, i) => {
+      const n = { id: c.id, ahn: 0, up: root, key: 'c' + g.k + '-' + i, x: start + i * (BOX_W + FAM_GAP), y: childY };
+      nodes.push(n);
+      const cx = n.x + BOX_W / 2;
+      lines.push({ keys: [n.key], d: `M${g.dropX},${g.dropY}V${busY}H${cx}V${childY}` });
+    });
+  });
+
+  const hl = highlightKeys(nodes);
+  const lit = (line) => line.keys.some((key) => hl.has(key));
+  const lineSvg = (line) => `<path class="${lit(line) ? 'link hl' : 'link'}" d="${line.d}"/>`;
+  const svg = PHOTO_DEFS + lines.filter((l) => !lit(l)).map(lineSvg).join('') +
+    lines.filter(lit).map(lineSvg).join('') +
+    nodes.map((n) => boxSvg(n, hl)).join('');
+  return { svg, bounds: boxBounds(nodes) };
+};
+
+// ---------- Drawing: fan chart ----------
+
+const FAN_R0 = 64;     // radius of the root circle
+const FAN_RW = 120;    // width of each generation ring
+const FAN_PHOTO = 44;  // portrait size in a fan sector
+
+const drawFan = () => {
+  const nodes = flatten(buildUp(state.rootId, 0, 1, null));
+  const hl = highlightKeys(nodes);
+  const pt = (r, a) => `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`;
+  const deg = (a) => a * 180 / Math.PI;
+
+  const sectorSvg = (n) => {
+    const p = state.people[n.id];
+    const gen = n.gen;
+    const count = 2 ** gen;
+    const a0 = Math.PI + (n.ahn - count) * Math.PI / count;
+    const a1 = a0 + Math.PI / count;
+    const am = (a0 + a1) / 2;
+    const r0 = FAN_R0 + (gen - 1) * FAN_RW, r1 = r0 + FAN_RW, rm = (r0 + r1) / 2;
+    const arc = rm * (a1 - a0);       // room along the ring at mid radius
+    const path = `M${pt(r0, a0)}L${pt(r1, a0)}A${r1},${r1} 0 0 1 ${pt(r1, a1)}` +
+      `L${pt(r0, a1)}A${r0},${r0} 0 0 0 ${pt(r0, a0)}Z`;
+
+    // wide sectors: text runs along the ring. narrow sectors: text runs outward.
+    const along = arc >= 90;
+    const turn = along ? deg(am) + 90 : deg(am) + (am < Math.PI * 1.5 ? 180 : 0);
+
+    // a portrait goes in the outer part of a sector wide enough for it, upright; the text moves in
+    const photo = photoUrl(p);
+    const rp = r1 - FAN_PHOTO / 2 - 8;
+    const withPhoto = photo && along && rp * (a1 - a0) >= FAN_PHOTO + 8;
+    const rt = withPhoto ? r0 + 40 : rm;
+    const [px, py] = [rp * Math.cos(am), rp * Math.sin(am)];
+    const room = along ? Math.floor(arc / 6.6) : Math.floor((FAN_RW - 12) / 5.8);
+    const oneLine = !along && arc < 26;
+    const label = oneLine
+      ? `<tspan x="0" dy="3.5">${esc(clip(p.name, room - 10))} ${esc(p.life)}</tspan>`
+      : `<tspan class="nm" x="0" dy="-2">${esc(clip(p.name, room))}</tspan>` +
+        `<tspan x="0" dy="13">${esc(p.life)}${p.wiki ? ' 📖' : ''}</tspan>`;
+
+    return `<g class="${nodeClasses(n, hl)}" data-id="${esc(p.id)}">
+      <title>${esc(p.name)} ${esc(p.life)}</title>
+      <path class="sect" d="${path}"/>
+      <text class="yr fan" transform="translate(${pt(rt, am)}) rotate(${turn.toFixed(1)})">${label}</text>
+      ${withPhoto ? portraitSvg(photo, px, py, FAN_PHOTO) : ''}
+    </g>`;
+  };
+
+  const root = nodes[0];
+  const p = state.people[root.id];
+  const rootSvg = `<g class="${nodeClasses(root, hl)}" data-id="${esc(p.id)}">
+    <title>${esc(p.name)} ${esc(p.life)}</title>
+    <circle class="box" r="${FAN_R0 - 6}"/>
+    <text class="nm fan" y="-2">${esc(clip(p.name, 17))}</text>
+    <text class="yr fan" y="14">${esc(p.life)}</text>
+  </g>`;
+
+  // fit the rings actually drawn, not the Ancestors setting
+  const r = FAN_R0 + Math.max(...nodes.map((n) => n.gen)) * FAN_RW;
+  return {
+    svg: PHOTO_DEFS + nodes.slice(1).map(sectorSvg).join('') + rootSvg,
+    bounds: { minX: -r, minY: -r, maxX: r, maxY: FAN_R0 }
+  };
+};
+
+// ---------- Rendering ----------
+
+// Styles for the drawing live here so the SVG and PNG exports can carry them along.
+const SVG_CSS = `
+.gv { font-family: system-ui, "Segoe UI", Roboto, sans-serif; }
+.gv .bgr { fill: var(--bg); }
+.gv .link { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.gv .link.hl { stroke: var(--hl); stroke-width: 3; }
+.gv .node { cursor: pointer; color: var(--neutral); }
+.gv .c-b0 { color: var(--b0); } .gv .c-b1 { color: var(--b1); }
+.gv .c-b2 { color: var(--b2); } .gv .c-b3 { color: var(--b3); }
+.gv .c-m { color: var(--male); } .gv .c-f { color: var(--female); }
+.gv .box { fill: var(--card); stroke: var(--border); }
+.gv .stripe { fill: currentColor; }
+.gv .sect { fill: currentColor; fill-opacity: 0.22; stroke: var(--bg); stroke-width: 1.5; }
+.gv .nm { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
+.gv .yr { fill: var(--muted); font-size: 11px; }
+.gv .fan { text-anchor: middle; font-size: 10.5px; }
+.gv .root .box { stroke: var(--ink); stroke-width: 2; }
+.gv .hl .box { stroke: var(--hl); stroke-width: 2; }
+.gv .hl .sect { fill-opacity: 0.5; }
+.gv .sel .box { stroke: var(--hl); stroke-width: 3; }
+.gv .sel .sect { fill-opacity: 0.7; stroke: var(--hl); stroke-width: 2.5; }
+.gv .photo-ring { fill: none; stroke: currentColor; stroke-width: 1.5; }
+`;
+
+const applyView = () => {
+  const { x, y, k } = state.view;
+  $('viewport').setAttribute('transform', `translate(${x},${y}) scale(${k})`);
+};
+
+// full screen shows the tree alone; Esc (handled by the browser) leaves
+const toggleFullscreen = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else $('stage').requestFullscreen().catch(() => { /* refused, e.g. inside a frame */ });
+};
+
+const onFullscreenChange = () => {
+  const full = document.fullscreenElement === $('stage');
+  $('btnFull').textContent = full ? '✕' : '⛶';
+  $('btnFull').title = full ? 'Leave full screen (Esc)' : 'Full screen (F) · Esc to leave';
+  requestAnimationFrame(() => { if (state.bounds) fitView(); });
+};
+
+// F toggles full screen, unless typing in a box or reading a biography
+const onKeyDown = (event) => {
+  if (event.key !== 'f' && event.key !== 'F') return;
+  if (event.ctrlKey || event.metaKey || event.altKey || $('reader').open) return;
+  if (event.target.closest('input, select, textarea, [contenteditable]')) return;
+  event.preventDefault();
+  toggleFullscreen();
+};
+
+const fitView = () => {
+  const b = state.bounds;
+  const box = $('tree').getBoundingClientRect();
+  const w = b.maxX - b.minX, h = b.maxY - b.minY;
+  const k = Math.min((box.width - 40) / w, (box.height - 70) / h, 1.4);
+  state.view = {
+    k,
+    x: (box.width - w * k) / 2 - b.minX * k,
+    y: (box.height - h * k) / 2 - b.minY * k
+  };
+  applyView();
+};
+
+const renderLegend = () => {
+  let items = [];
+  if (settings.color === 'sex') {
+    items = [['--male', 'Male'], ['--female', 'Female'], ['--neutral', 'Not recorded']];
+  }
+  if (settings.color === 'branch') {
+    // the four grandparents of the root give the four branches their names
+    const root = state.people[state.rootId];
+    const { father, mother } = parentsOf(root);
+    const grand = [father, mother].flatMap((id) => {
+      const pp = id ? parentsOf(state.people[id]) : { father: '', mother: '' };
+      return [pp.father, pp.mother];
+    });
+    const labels = ["Father's father", "Father's mother", "Mother's father", "Mother's mother"];
+    items = labels.map((label, i) => {
+      const g = state.people[grand[i]];
+      const surname = g ? g.surname.split(',')[0] : '';   // "Armour, Sr." -> "Armour"
+      return ['--b' + i, surname ? `${label} · ${surname}` : label];
+    });
+  }
+  $('legend').innerHTML = items.map(([c, label]) =>
+    `<li style="--c: var(${c})">${esc(label)}</li>`).join('');
+};
+
+const LAYOUT_MSG = {
+  fan: 'The fan shows ancestors only. To see siblings and spouses, use another layout.',
+  family: 'Parents above, children below. Spouses, if shown, beside; siblings to the left.'
+};
+
+// grey out the controls the current layout doesn't use
+const syncControls = () => {
+  $('chkSiblings').disabled = settings.layout === 'fan';
+  $('chkSpouses').disabled = settings.layout === 'fan';
+  $('selUp').disabled = settings.layout === 'family';
+  $('selDown').disabled = settings.layout === 'family';
+};
+
+const render = (fit) => {
+  if (!state.rootId) return;
+  const draw = { fan: drawFan, family: drawFamily }[settings.layout] || drawTree;
+  const drawing = draw();
+  state.bounds = drawing.bounds;
+  $('viewport').innerHTML = drawing.svg;
+  $('msg').textContent = LAYOUT_MSG[settings.layout] || '';
+  syncControls();
+  renderLegend();
+  if (fit) fitView(); else applyView();
+};
+
+// ---------- People list ----------
+
+const renderList = () => {
+  const words = fold($('inpSearch').value).split(/\s+/).filter(Boolean);
+  const all = state.order.map((id) => state.people[id]);
+  const found = all
+    .filter((p) => words.every((w) => fold(p.name).includes(w)))
+    .sort((a, b) => fold(a.surname + ' ' + a.name).localeCompare(fold(b.surname + ' ' + b.name)));
+  const shown = found.slice(0, 300);
+  $('count').textContent = found.length === all.length
+    ? `${all.length} people`
+    : `${found.length} of ${all.length} people`;
+  $('list').innerHTML = shown.map(personButton).join('') +
+    (found.length > shown.length ? `<li><small>…${found.length - shown.length} more — keep typing</small></li>` : '');
+};
+
+const personButton = (p) =>
+  `<li><button class="link" data-id="${esc(p.id)}">${p.wiki ? '📖 ' : ''}${esc(p.name)} <small>${esc(p.life)}</small></button></li>`;
+
+// ---------- Details panel ----------
+
+const EVENT_LABELS = {
+  BIRT: 'Birth', CHR: 'Christening', BAPM: 'Baptism', DEAT: 'Death', BURI: 'Burial',
+  CREM: 'Cremation', RESI: 'Residence', OCCU: 'Occupation', EDUC: 'Education',
+  EVEN: 'Event', IMMI: 'Immigration', EMIG: 'Emigration', NATU: 'Naturalization',
+  CENS: 'Census', RELI: 'Religion', TITL: 'Title', NATI: 'Nationality',
+  GRAD: 'Graduation', RETI: 'Retirement', PROB: 'Probate', WILL: 'Will',
+  DSCR: 'Description', MARR: 'Marriage', DIV: 'Divorce', ENGA: 'Engagement'
+};
+
+// tags shown elsewhere in the panel, or that are only bookkeeping
+const SKIP_TAGS = ['NAME', 'SEX', 'FAMC', 'FAMS', 'OBJE', 'SOUR', 'NOTE', 'RIN', 'CHAN', 'REFN', 'HUSB', 'WIFE', 'CHIL'];
+
+const placeOf = (node) => {
+  const addr = kid(node, 'ADDR');
+  const parts = [val(node, 'PLAC'), addr ? addr.value || val(addr, 'ADR1') : ''];
+  return parts.filter(Boolean).join(' · ').replace(/\n/g, ', ');
+};
+
+const eventRows = (record) => record.children
+  .filter((n) => !SKIP_TAGS.includes(n.tag) && !n.tag.startsWith('_'))
+  .map((n) => {
+    const label = val(n, 'TYPE') || EVENT_LABELS[n.tag] || n.tag;
+    const what = [n.value === 'Y' ? '' : n.value, placeOf(n), val(n, 'CAUS')].filter(Boolean).join(' · ');
+    if (!what && !val(n, 'DATE')) return '';
+    return `<tr><td>${esc(label)}</td><td>${esc(val(n, 'DATE'))}</td><td>${esc(what)}</td></tr>`;
+  }).join('');
+
+// every node with this tag anywhere inside a record
+const findAll = (node, tag) => node.children.flatMap((c) =>
+  (c.tag === tag ? [c] : []).concat(findAll(c, tag)));
+
+// a NOTE, SOUR or OBJE line can hold the content itself or point at another record
+const resolve = (node) => state.records[node.value] || node;
+
+const relativesHtml = (title, ids) => {
+  const list = ids.filter((id) => state.people[id]).map((id) => personButton(state.people[id]));
+  return list.length ? `<p class="rel">${title}</p><ul style="list-style:none;padding:0">${list.join('')}</ul>` : '';
+};
+
+const familyHtml = (p) => {
+  const parents = p.famc.flatMap((id) => [state.families[id].husb, state.families[id].wife]);
+  const siblings = p.famc.flatMap((id) => state.families[id].children).filter((id) => id !== p.id);
+  const marriages = p.fams.map((id) => {
+    const fam = state.families[id];
+    const spouse = fam.husb === p.id ? fam.wife : fam.husb;
+    const marr = kid(fam.node, 'MARR');
+    const when = marr ? [val(marr, 'DATE'), placeOf(marr)].filter(Boolean).join(' · ') : '';
+    return relativesHtml('Spouse' + (when ? ` — married ${esc(when)}` : ''), [spouse]) +
+      relativesHtml('Children', fam.children);
+  }).join('');
+  return relativesHtml('Parents', parents) + marriages + relativesHtml('Siblings', siblings);
+};
+
+const mediaHtml = (p) => {
+  const media = findAll(p.node, 'OBJE').map(resolve).map((m) => ({
+    file: val(m, 'FILE'), title: val(m, 'TITL') || val(m, 'FILE', 'TITL')
+  }));
+  const online = media.filter((m) => /^https?:/i.test(m.file));
+  const offline = media.filter((m) => !/^https?:/i.test(m.file) && m.title);
+  return online.map((m) =>
+    `<figure><img src="${esc(m.file)}" alt="" loading="lazy"><figcaption>${esc(m.title)}</figcaption></figure>`).join('') +
+    (offline.length ? `<p class="rel">Listed in the export, file not online</p><ul>${
+      offline.map((m) => `<li>${esc(m.title.trim())}</li>`).join('')}</ul>` : '');
+};
+
+// a person's Geni profile, from a line like 1 REFN geni:6000000002789971986
+const geniUrl = (p) => {
+  const ref = kids(p.node, 'REFN').find((r) => /^geni:\d+$/i.test(r.value.trim()));
+  return ref ? 'https://www.geni.com/profile/index/' + ref.value.trim().slice(5) : '';
+};
+
+const sourcesHtml = (p) => {
+  // a citation of the person's own biography is left out: "Read biography" links to it already
+  const ownBio = p.wiki ? WIKI_PATH + p.wiki.folder + '/' + p.wiki.page : '';
+  const titles = findAll(p.node, 'SOUR')
+    .filter((s) => !ownBio || mdAddress(val(s, 'PAGE')) !== ownBio)
+    .map((s) => {
+      const src = resolve(s);
+      return (val(src, 'TITL') || src.value || '').split('\n')[0];
+    }).filter(Boolean);
+  const unique = [...new Set(titles)];
+  return unique.length
+    ? `<details><summary>Sources (${unique.length})</summary><ul>${unique.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>`
+    : '';
+};
+
+const rawLines = (node, level) => [
+  `${level} ${node.id ? node.id + ' ' : ''}${node.tag}${node.value ? ' ' + node.value : ''}`,
+  ...node.children.flatMap((c) => rawLines(c, level + 1))
+];
+
+const renderDetails = () => {
+  const p = state.people[state.selectedId];
+  if (!p) { $('details').innerHTML = '<p class="rel">Select a person.</p>'; return; }
+  const w = p.wiki;
+  // the biography line: Read biography · open in Wiki ↗ · Geni ↗, whichever the person has
+  const geni = geniUrl(p);
+  const links = [
+    ...(w ? [`📖 <button data-bio="${esc(encodeURI(WIKI_PATH + w.folder + '/' + w.page))}">Read biography</button>`,
+      `<a href="${esc(encodeURI(WIKI_LINK + w.folder + '/' + w.page))}" target="_blank" rel="noopener">open in Wiki ↗</a>`] : []),
+    ...(geni ? [`<a href="${esc(geni)}" target="_blank" rel="noopener">Geni ↗</a>`] : [])
+  ];
+  const wikiHtml = (w && w.photo ? `<figure><img src="${esc(encodeURI(WIKI_PATH + w.folder + '/' + w.photo))}" alt=""></figure>` : '') +
+    (links.length ? `<p class="bio">${links.join(' · ')}</p>` : '');
+  const notes = kids(p.node, 'NOTE').map((n) => resolve(n).value).filter(Boolean);
+  const events = eventRows(p.node);
+  const media = mediaHtml(p);
+
+  $('details').innerHTML = `
+    <h2>${esc(p.name)}</h2>
+    <p class="life">${esc(p.life)}${p.sex === 'M' ? ' · male' : p.sex === 'F' ? ' · female' : ''}</p>
+    ${p.id === state.rootId ? '' : `<button class="btn" data-id="${esc(p.id)}">🎯 Make root</button>`}
+    ${personLink(p) ? `<button class="btn" data-copylink="${esc(personLink(p))}" title="Copy a link that opens the tree on this person">🔗 Copy link</button>` : ''}
+    ${wikiHtml}
+    ${events ? `<h3>Facts</h3><table>${events}</table>` : ''}
+    <h3>Family</h3>${familyHtml(p) || '<p class="rel">No relatives recorded.</p>'}
+    ${notes.length ? `<h3>Notes</h3>${notes.map((n) => `<p class="note">${esc(n)}</p>`).join('')}` : ''}
+    ${media ? `<h3>Pictures</h3>${media}` : ''}
+    ${sourcesHtml(p)}
+    <details><summary>Raw GEDCOM record</summary><pre>${esc(rawLines(p.node, 0).join('\n'))}</pre></details>`;
+
+  // links copied from old exports often expire: drop pictures that fail to load
+  $('details').querySelectorAll('img').forEach((img) => img.addEventListener('error', removeBrokenImage));
+  $('details').scrollTop = 0;
+};
+
+const removeBrokenImage = (event) => event.target.closest('figure').remove();
+
+// ---------- Biography reader ----------
+// Biographies are Markdown files on the genealogy repo's GitHub Pages site,
+// fetched and drawn here by a small renderer covering what the Wiki uses:
+// headings, paragraphs, lists, tables, quotes, rules, images, links, emphasis, code, <br>.
+
+const TOOTOO = GENEALOGY + 'index.html?owner=theo-armour&repo=genealogy#';
+
+// TooToo shows a repo file as .../genealogy/#Wiki/...; turn that back into the file's own address
+const mdAddress = (href) => {
+  const m = href.match(/^https:\/\/theo-armour\.github\.io\/genealogy\/(?:index\.html)?(?:\?[^#]*)?#(.+\.md)$/i);
+  return m ? GENEALOGY + m[1] : href;
+};
+
+// The reader shows Markdown from two GitHub Pages sites: the genealogy repo and this viewer's own repo.
+const VIEWER = 'https://theo-armour.github.io/gedcom-viewer/';
+const VIEWER_GITHUB = 'https://github.com/theo-armour/gedcom-viewer/';
+
+// READMEs offered by the 📄 Read me menu
+const READMES = [
+  ['GEDCOM Viewer', VIEWER + 'README.md'],
+  ['Sample files', VIEWER + 'sample-ged-files/README.md'],
+  ['Genealogy GEDCOM files', GENEALOGY + 'GEDCOM-files/README.md']
+];
+
+const isGenealogyMd = (url) => (url.startsWith(GENEALOGY) || url.startsWith(VIEWER)) && /\.md$/i.test(url.split(/[?#]/)[0]);
+
+// where "Open ↗" goes for a page in the reader: TooToo for the genealogy repo, GitHub for the viewer
+const outsideLink = (url) => (url.startsWith(VIEWER)
+  ? { href: VIEWER_GITHUB + 'blob/main/' + url.slice(VIEWER.length), label: 'Open on GitHub ↗' }
+  : { href: TOOTOO + url.slice(GENEALOGY.length), label: 'Open in Wiki ↗' });
+
+// a folder link in the viewer repo goes to that folder on GitHub, since Pages has no folder listings
+const resolveUrl = (href, base) => {
+  try {
+    const url = mdAddress(new URL(href, base).href);
+    return url.startsWith(VIEWER) && url.endsWith('/') ? VIEWER_GITHUB + 'tree/main/' + url.slice(VIEWER.length) : url;
+  } catch (err) { return href; }
+};
+
+const URL_PART = '((?:[^()\\s]|\\([^()\\s]*\\))+)(?:\\s+"[^"]*")?';
+const INLINE = new RegExp('(`+)([\\s\\S]*?)\\1|!\\[([^\\]]*)\\]\\(' + URL_PART + '\\)|\\[([^\\]]+)\\]\\(' + URL_PART + '\\)|<(https?:\\/\\/[^>\\s]+)>|<br\\s*\\/?>', 'gi');
+
+// a link to a GEDCOM file that's in the File menu loads it in the viewer.
+// Other .ged links stay plain links, so the menu stays the only list of files the viewer opens.
+const menuFileFor = (url) => {
+  const path = url.split(/[?#]/)[0];
+  if (!/\.ged$/i.test(path)) return '';
+  const site = [VIEWER, GENEALOGY].find((s) => path.startsWith(s));
+  const name = site ? decodeURIComponent(path.slice(site.length)) : '';
+  return FILES.includes(name) ? name : '';
+};
+
+const mdLink = (href, label, base) => {
+  const url = resolveUrl(href, base);
+  const ged = menuFileFor(url);
+  if (ged) return `<a href="${esc(url)}" data-ged="${esc(ged)}" title="Open in the viewer">${label} 🌳</a>`;
+  return isGenealogyMd(url)
+    ? `<a href="${esc(outsideLink(url).href)}" data-md="${esc(url)}">${label}</a>`
+    : `<a href="${esc(url)}" target="_blank" rel="noopener">${label}</a>`;
+};
+
+// inline Markdown: links, images and code become placeholders, the rest is escaped, then emphasis
+const mdInline = (text, base) => {
+  const held = [];
+  const hold = (html) => '\u0000' + (held.push(html) - 1) + '\u0000';
+  const marked = text.replace(INLINE, (all, ticks, code, alt, src, label, href, auto) => {
+    if (ticks) return hold(`<code>${esc(code.trim())}</code>`);
+    if (src !== undefined) return hold(`<img src="${esc(resolveUrl(src, base))}" alt="${esc(alt)}" loading="lazy">`);
+    if (href !== undefined) return hold(mdLink(href, mdInline(label, base), base));
+    if (auto) return hold(mdLink(auto, esc(auto), base));
+    return hold('<br>');
+  });
+  return esc(marked)
+    .replace(/\*\*\*(?=\S)([\s\S]*?\S)\*\*\*/g, '<strong><em>$1</em></strong>')
+    .replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^\w*\\])\*(?=\S)([^*]*?\S)\*(?![\w*])/g, '$1<em>$2</em>')
+    .replace(/(^|[^\w\\])_(?=\S)([^_]*?\S)_(?!\w)/g, '$1<em>$2</em>')
+    .replace(/\\([\\`*_[\]()#|>-])/g, '$1')
+    .replace(/\u0000(\d+)\u0000/g, (all, i) => held[i]);
+};
+
+const LIST_ITEM = /^(\s*)([*+-]|\d+[.)])\s+(.*)$/;
+const TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+const BLOCK_START = /^\s*(#{1,6}\s|>|```|\|)|^\s*([*+-]|\d+[.)])\s+|^\s*(-{3,}|\*{3,}|_{3,})\s*$/;
+
+const splitRow = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '')
+  .replace(/\\\|/g, '\u0001').split('|').map((c) => c.replace(/\u0001/g, '|').trim());
+
+const mdTable = (rows, base) => {
+  const align = splitRow(rows[1]).map((c) => (/^:-+:$/.test(c) ? 'center' : /-+:$/.test(c) ? 'right' : ''));
+  const cell = (tag, c, i) => `<${tag}${align[i] ? ` style="text-align:${align[i]}"` : ''}>${mdInline(c, base)}</${tag}>`;
+  const head = splitRow(rows[0]);
+  const body = rows.slice(2).map((r) => `<tr>${splitRow(r).map((c, i) => cell('td', c, i)).join('')}</tr>`).join('');
+  // a header row of empty cells (a common infobox trick) is left out
+  const headHtml = head.some((c) => c) ? `<thead><tr>${head.map((c, i) => cell('th', c, i)).join('')}</tr></thead>` : '';
+  return `<table>${headHtml}<tbody>${body}</tbody></table>`;
+};
+
+const mdList = (lines, base) => {
+  const items = [];
+  lines.forEach((line) => {
+    const m = line.match(LIST_ITEM);
+    if (m) items.push({ indent: m[1].length, ordered: /\d/.test(m[2]), start: parseInt(m[2], 10), text: m[3] });
+    else if (items.length) items[items.length - 1].text += ' ' + line.trim();
+  });
+  let html = '';
+  const stack = [];
+  items.forEach((it) => {
+    while (stack.length > 1 && it.indent < stack[stack.length - 1].indent) html += `</li></${stack.pop().tag}>`;
+    const top = stack[stack.length - 1];
+    if (!top || it.indent > top.indent) {
+      const tag = it.ordered ? 'ol' : 'ul';
+      stack.push({ indent: it.indent, tag });
+      html += `<${tag}${it.ordered && it.start !== 1 ? ` start="${it.start}"` : ''}>`;
+    } else {
+      html += '</li>';
+    }
+    html += '<li>' + mdInline(it.text, base);
+  });
+  while (stack.length) html += `</li></${stack.pop().tag}>`;
+  return html;
+};
+
+// A heading's anchor, made the way GitHub makes it: "What's a GEDCOM file?" -> whats-a-gedcom-file.
+// The id gets an "md-" prefix so it can't clash with the page's own ids.
+const mdHeadingId = (html) => 'md-' + html
+  .replace(/<[^>]*>/g, '').replace(/&[^;]+;/g, '')
+  .toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-');
+
+const mdToHtml = (text, base) => {
+  const lines = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    let m;
+    if (!line.trim()) { i++; continue; }
+    if (/^\s*```/.test(line)) {
+      const code = [];
+      for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) code.push(lines[i]);
+      i++;
+      out.push(`<pre><code>${esc(code.join('\n'))}</code></pre>`);
+    } else if ((m = line.match(/^\s*(#{1,6})\s+(.*?)\s*#*\s*$/))) {
+      const inner = mdInline(m[2], base);
+      out.push(`<h${m[1].length} id="${mdHeadingId(inner)}">${inner}</h${m[1].length}>`);
+      i++;
+    } else if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+      out.push('<hr>');
+      i++;
+    } else if (/^\s*\|/.test(line) && TABLE_RULE.test(lines[i + 1] || '')) {
+      const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+      out.push(mdTable(rows, base));
+    } else if (/^\s*>/.test(line)) {
+      const quote = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) quote.push(lines[i++].replace(/^\s*>\s?/, ''));
+      out.push(`<blockquote>${mdToHtml(quote.join('\n'), base)}</blockquote>`);
+    } else if (LIST_ITEM.test(line)) {
+      const list = [];
+      while (i < lines.length && lines[i].trim() && (LIST_ITEM.test(lines[i]) || /^\s+\S/.test(lines[i]))) list.push(lines[i++]);
+      out.push(mdList(list, base));
+    } else {
+      const para = [];
+      while (i < lines.length && lines[i].trim() && !(para.length && BLOCK_START.test(lines[i]))) para.push(lines[i++].trim());
+      out.push(`<p>${mdInline(para.join('\n'), base)}</p>`);
+    }
+  }
+  return out.join('\n');
+};
+
+const reader = { history: [] };
+
+// scroll the reader to the heading a link's #part names, or to the top
+const scrollReader = (url) => {
+  const part = decodeURIComponent(url.split('#')[1] || '');
+  const heading = part && $('readerBody').querySelector('#' + CSS.escape('md-' + part));
+  if (heading) heading.scrollIntoView(); else $('readerBody').scrollTop = 0;
+};
+
+// open a Markdown file from either site in the reader; push=false when going back
+const openReader = (url, push = true) => {
+  if (push && reader.current) reader.history.push(reader.current);
+  reader.current = url;
+  const name = decodeURIComponent(url.split('#')[0].split('/').pop());
+  const out = outsideLink(url);
+  $('readerTitle').textContent = name;
+  $('lnkReaderWiki').href = out.href;
+  $('lnkReaderWiki').textContent = out.label;
+  $('btnReaderBack').hidden = !reader.history.length;
+  $('readerBody').innerHTML = '<p class="rel">Loading…</p>';
+  if (!$('reader').open) $('reader').showModal();
+  // no-cache: ask the site whether the page changed, so a just-pushed edit shows
+  // at once instead of up to 10 minutes later (GitHub Pages lets browsers keep pages that long)
+  fetch(url.split('#')[0], { cache: 'no-cache' })
+    .then((response) => (response.ok ? response.text() : Promise.reject(response.status)))
+    .then((text) => {
+      if (reader.current !== url) return;
+      $('readerBody').innerHTML = mdToHtml(text, url);
+      const h1 = $('readerBody').querySelector('h1');
+      if (h1) $('readerTitle').textContent = h1.textContent;
+      scrollReader(url);
+    })
+    .catch(() => {
+      if (reader.current !== url) return;
+      $('readerBody').innerHTML = `<p>Could not load ${esc(name)}. Try <a href="${esc(out.href)}" target="_blank" rel="noopener">${esc(out.label)}</a>.</p>`;
+    });
+};
+
+const onBioClick = (event) => {
+  const el = event.target.closest('[data-bio]');
+  if (!el) return;
+  reader.history = [];
+  reader.current = null;
+  openReader(el.dataset.bio);
+};
+
+// links to other Wiki pages open in the reader; the rest open in a new tab
+const onReaderClick = (event) => {
+  if (event.target === $('reader')) { $('reader').close(); return; }   // click on the backdrop
+  const ged = event.target.closest('a[data-ged]');
+  if (ged && !(event.ctrlKey || event.metaKey || event.shiftKey)) {
+    event.preventDefault();
+    $('reader').close();
+    $('selFile').value = ged.dataset.ged;
+    loadFile(ged.dataset.ged);
+    return;
+  }
+  const a = event.target.closest('a[data-md]');
+  if (!a || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  // a link to another part of the page on show just scrolls there
+  const samePage = reader.current && a.dataset.md.split('#')[0] === reader.current.split('#')[0];
+  if (samePage) scrollReader(a.dataset.md); else openReader(a.dataset.md);
+};
+
+const fillReadmeMenu = () => {
+  READMES.forEach(([label, url]) => $('selReadme').add(new Option(label, url)));
+};
+
+const onReadmeChange = (event) => {
+  const url = event.target.value;
+  event.target.value = '';
+  if (!url) return;
+  reader.history = [];
+  reader.current = null;
+  openReader(url);
+};
+
+const onReaderBack = () => {
+  if (reader.history.length) openReader(reader.history.pop(), false);
+};
+
+// ---------- Choosing people ----------
+
+const selectPerson = (id) => {
+  state.selectedId = id;
+  render(false);
+  renderDetails();
+};
+
+// ---------- Links to a person ----------
+// The address can open the tree on someone:
+//   #wiki=Ida-Watkins-Shirk-1864-1951   the person whose Wiki folder this is (sturdiest: survives GEDCOM ids changing)
+//   #root=@I08@                          a GEDCOM id
+// plus, optionally, &layout=fan|horizontal|vertical|family, &siblings=1|0, &spouses=1|0 and &file=<a File menu entry>.
+
+const LAYOUTS = ['horizontal', 'vertical', 'fan', 'family'];
+
+const readLink = () => {
+  const q = new URLSearchParams(location.hash.slice(1));
+  const link = {
+    root: q.get('root') || '', wiki: q.get('wiki') || '', file: q.get('file') || '',
+    layout: q.get('layout') || '', siblings: q.get('siblings') || '', spouses: q.get('spouses') || ''
+  };
+  return link.root || link.wiki || link.file || link.layout || link.siblings || link.spouses ? link : null;
+};
+
+const applyLinkSettings = (link) => {
+  if (LAYOUTS.includes(link.layout)) settings.layout = link.layout;
+  if (link.siblings) settings.siblings = link.siblings === '1';
+  if (link.spouses) settings.spouses = link.spouses === '1';
+  if (link.file && FILES.includes(link.file)) settings.file = link.file;   // only files in the menu
+  else if (link.root || link.wiki) settings.file = DEFAULT_FILE;          // a person with no file: the master tree
+};
+
+const linkedPerson = (link) => {
+  if (!link) return '';
+  if (link.root && state.people[link.root]) return link.root;
+  const p = link.wiki && Object.values(state.people).find((x) => x.wiki && x.wiki.folder === link.wiki);
+  return p ? p.id : '';
+};
+
+const linkPart = (s) => encodeURIComponent(s).replace(/%40/g, '@');
+
+// a link that reopens the tree on this person, or '' for a file the menu can't reopen
+const personLink = (p) => {
+  if (!FILES.includes(settings.file)) return '';
+  const page = location.protocol.startsWith('http') ? location.origin + location.pathname : VIEWER;
+  const parts = [p.wiki ? 'wiki=' + linkPart(p.wiki.folder) : 'root=' + linkPart(p.id)];
+  if (settings.file !== DEFAULT_FILE) parts.push('file=' + linkPart(settings.file));
+  parts.push('layout=' + settings.layout);
+  if (settings.siblings && settings.layout !== 'fan') parts.push('siblings=1');
+  // spouses start ticked, so a link says when they're off too
+  if (settings.layout !== 'fan') parts.push('spouses=' + (settings.spouses ? 1 : 0));
+  return page + '#' + parts.join('&');
+};
+
+const onCopyLink = (event) => {
+  const el = event.target.closest('[data-copylink]');
+  if (!el) return;
+  const url = el.dataset.copylink;
+  const done = () => { el.textContent = '✓ Copied'; setTimeout(() => { el.textContent = '🔗 Copy link'; }, 1600); };
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(done).catch(() => window.prompt('Copy this link:', url));
+  else window.prompt('Copy this link:', url);
+};
+
+// a link followed while the page is open (e.g. pasted into the address bar)
+const onHashChange = () => {
+  const link = readLink();
+  if (!link) return;
+  const before = settings.file;
+  applyLinkSettings(link);
+  $('selLayout').value = settings.layout;
+  $('chkSiblings').checked = settings.siblings;
+  $('chkSpouses').checked = settings.spouses;
+  saveSettings();
+  if (settings.file !== before) {
+    state.link = link;
+    $('selFile').value = settings.file;
+    loadFile(settings.file);
+    return;
+  }
+  const id = linkedPerson(link);
+  if (id) setRoot(id); else render(true);
+};
+
+const setRoot = (id) => {
+  state.rootId = id;
+  state.selectedId = id;
+  if (!isLocal(settings.file)) settings.roots[settings.file] = id;   // a local file isn't remembered
+  saveSettings();
+  render(true);
+  renderDetails();
+};
+
+// ---------- Loading files ----------
+
+const showText = (text) => {
+  state.records = parseGedcom(text);
+  Object.assign(state, buildData(state.records));
+  if (!state.order.length) {
+    state.rootId = null;
+    $('viewport').innerHTML = '';
+    $('msg').textContent = 'No people found in this file.';
+    return;
+  }
+  const saved = settings.roots[settings.file];
+  const linked = linkedPerson(state.link);   // a person named in the address wins, once
+  state.link = null;
+  renderList();
+  setRoot(linked || (state.people[saved] ? saved : state.order[0]));
+};
+
+const loadFile = (name) => {
+  settings.file = name;
+  saveSettings();
+  $('msg').textContent = 'Loading…';
+  // no-cache, as in the reader: a just-pushed tree shows at once, not up to 10 minutes later
+  fetch(isUrl(name) ? name : name.startsWith(SAMPLES_FOLDER) ? encodeURI(name) : GENEALOGY + encodeURI(name), { cache: 'no-cache' })
+    .then((response) => {
+      if (!response.ok) throw new Error(response.status);
+      return response.text();
+    })
+    .then(showText)
+    .catch(() => { $('msg').textContent = `Could not load ${name}. ${isUrl(name) ? "That site may not let other pages read its files — download it and use 📂 Open… instead." : "Use 📂 Open… to pick a GEDCOM file."}`; });
+};
+
+// a file picked or dropped by hand is read once; it is not remembered next time
+const LOCAL_MARK = '📂 ';
+const isLocal = (name) => name.startsWith(LOCAL_MARK);
+
+const readLocalFile = (file) => {
+  if (!file) return;
+  file.text().then((text) => {
+    const name = LOCAL_MARK + file.name;
+    if (![...$('selFile').options].some((o) => o.value === name)) $('selFile').add(new Option(name, name));
+    $('selFile').value = name;
+    // settings.file names the local file while it's shown, so roots and links don't
+    // land on the master tree; on reload fillFileMenu goes back to the default file
+    settings.file = name;
+    showText(text);
+  });
+};
+
+// ---------- Export ----------
+
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// a stand-alone SVG of the whole drawing, with today's colors written in
+const exportSvg = () => {
+  const b = state.bounds;
+  const pad = 24;
+  const w = Math.ceil(b.maxX - b.minX + pad * 2), h = Math.ceil(b.maxY - b.minY + pad * 2);
+  const css = SVG_CSS.replace(/var\((--[\w-]+)\)/g, (m, name) => cssVar(name));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="gv" width="${w}" height="${h}" ` +
+    `viewBox="${b.minX - pad} ${b.minY - pad} ${w} ${h}"><style>${css}</style>` +
+    `<rect class="bgr" x="${b.minX - pad}" y="${b.minY - pad}" width="${w}" height="${h}"/>` +
+    `${$('viewport').innerHTML}</svg>`;
+  return { svg, w, h };
+};
+
+const exportName = (ext) => {
+  const p = state.people[state.rootId];
+  return `${fold(p.name).replace(/[^a-z0-9]+/g, '-')}-${settings.layout}.${ext}`;
+};
+
+const download = (blob, name) => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// portraits are written into the export as data, so the file stands alone
+// and the PNG (drawn from an SVG image, which can't fetch anything) shows them
+const toDataUrl = (url) => fetch(url)
+  .then((response) => (response.ok ? response.blob() : Promise.reject(response.status)))
+  .then((blob) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  }));
+
+const embedPhotos = (svg) => {
+  const urls = [...new Set([...svg.matchAll(/<image class="photo" href="([^"]+)"/g)].map((m) => m[1]))];
+  if (!urls.length) return Promise.resolve(svg);
+  $('msg').textContent = 'Adding portraits…';
+  const unescape = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  return Promise.all(urls.map((u) => toDataUrl(unescape(u)).catch(() => '')))
+    .then((data) => {
+      $('msg').textContent = LAYOUT_MSG[settings.layout] || '';
+      // a portrait that couldn't be fetched is left out rather than left broken
+      return urls.reduce((out, u, i) => out.split(`href="${u}"`).join(data[i] ? `href="${data[i]}"` : 'href=""'), svg);
+    });
+};
+
+const exportWithPhotos = () => {
+  const out = exportSvg();
+  return embedPhotos(out.svg).then((svg) => ({ ...out, svg }));
+};
+
+const saveSvg = () => {
+  if (!state.rootId) return;
+  exportWithPhotos().then(({ svg }) => download(new Blob([svg], { type: 'image/svg+xml' }), exportName('svg')));
+};
+
+const savePng = () => {
+  if (!state.rootId) return;
+  exportWithPhotos().then(drawPng);
+};
+
+const drawPng = ({ svg, w, h }) => {
+  const scale = Math.min(2, 8000 / Math.max(w, h));   // stay inside canvas size limits
+  const img = new Image();
+  img.addEventListener('load', () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((blob) => download(blob, exportName('png')));
+  });
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+};
+
+const printTree = () => {
+  fitView();
+  window.print();
+};
+
+// The Save… and Read me… menus act as soon as their choice changes. In Chrome on Windows,
+// ↑, ↓ or a letter on a closed menu changes the choice, so a stray key would download or
+// open something. A closed menu takes only the keys that open it or move on.
+const MENU_KEYS = ['Tab', 'Enter', ' ', 'Escape', 'F4'];
+
+const onMenuKeyDown = (event) => {
+  if (!event.altKey && !MENU_KEYS.includes(event.key)) event.preventDefault();
+};
+
+// the 💾 Save… menu: does the chosen thing, then shows "Save…" again
+const onSaveChange = (event) => {
+  const choice = event.target.value;
+  event.target.value = '';
+  if (choice === 'svg') saveSvg();
+  if (choice === 'png') savePng();
+  if (choice === 'print') printTree();
+};
+
+// ---------- Events ----------
+
+const onSettingChange = () => {
+  settings.layout = $('selLayout').value;
+  settings.color = $('selColor').value;
+  settings.up = Number($('selUp').value);
+  settings.down = Number($('selDown').value);
+  settings.siblings = $('chkSiblings').checked;
+  settings.spouses = $('chkSpouses').checked;
+  saveSettings();
+  render(true);
+};
+
+const onFileChange = () => {
+  const name = $('selFile').value;
+  if (FILES.includes(name) || isUrl(name)) loadFile(name);
+};
+
+// a file from a web address: added to the File menu and remembered next time.
+// A github.com "blob" page link is turned into its raw file.
+const onUrlClick = () => {
+  const typed = (prompt('Web address of a GEDCOM file:') || '').trim();
+  if (!isUrl(typed)) return;
+  const url = typed.replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\//, 'https://raw.githubusercontent.com/$1/');
+  addUrlOption(url);
+  $('selFile').value = url;
+  loadFile(url);
+};
+
+// title: forget saved settings and start fresh on the default file
+const onTitleClick = (event) => {
+  event.preventDefault();
+  try { localStorage.removeItem(STORAGE_KEY); } catch (err) { /* storage unavailable */ }
+  history.replaceState(null, '', location.pathname + location.search);   // drop any #wiki=… link too
+  location.reload();
+};
+
+const onOpenFile = (event) => readLocalFile(event.target.files[0]);
+
+const onDrop = (event) => {
+  event.preventDefault();
+  readLocalFile(event.dataTransfer.files[0]);
+};
+
+const onDragOver = (event) => event.preventDefault();
+
+// list and details: clicking a person makes them the root
+const onPersonClick = (event) => {
+  const el = event.target.closest('[data-id]');
+  if (el) setRoot(el.dataset.id);
+};
+
+// tree: click selects, double-click makes root; a drag is not a click.
+// The browser's own dblclick never fires here: the first click redraws the tree,
+// so the second click lands on a new box. Instead, two clicks on the same person
+// within DOUBLE_CLICK_MS count as a double-click.
+const DOUBLE_CLICK_MS = 400;
+
+const onTreeClick = (event) => {
+  const el = event.target.closest('[data-id]');
+  if (!el || (state.drag && state.drag.moved)) return;
+  const id = el.dataset.id;
+  const last = state.lastClick;
+  const double = last && last.id === id && event.timeStamp - last.time < DOUBLE_CLICK_MS;
+  state.lastClick = double ? null : { id, time: event.timeStamp };
+  // double-clicking the root changes nothing, so the view stays where it is
+  if (double && id !== state.rootId) setRoot(id); else selectPerson(id);
+};
+
+const onPointerDown = (event) => {
+  state.drag = { x: event.clientX, y: event.clientY, vx: state.view.x, vy: state.view.y, down: true, moved: false };
+};
+
+const onPointerMove = (event) => {
+  const d = state.drag;
+  if (!d || !d.down) return;
+  const dx = event.clientX - d.x, dy = event.clientY - d.y;
+  if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true;
+  if (!d.moved) return;
+  $('tree').classList.add('dragging');
+  state.view.x = d.vx + dx;
+  state.view.y = d.vy + dy;
+  applyView();
+};
+
+const onPointerUp = () => {
+  if (state.drag) state.drag.down = false;
+  $('tree').classList.remove('dragging');
+};
+
+// zoom around the mouse pointer
+const onWheel = (event) => {
+  event.preventDefault();
+  const box = $('tree').getBoundingClientRect();
+  const mx = event.clientX - box.left, my = event.clientY - box.top;
+  const v = state.view;
+  const k = Math.min(4, Math.max(0.05, v.k * (event.deltaY < 0 ? 1.15 : 1 / 1.15)));
+  v.x = mx - (mx - v.x) * (k / v.k);
+  v.y = my - (my - v.y) * (k / v.k);
+  v.k = k;
+  applyView();
+};
+
+// ---------- Keyboard: arrow keys move around the chart ----------
+// An arrow selects the nearest box on screen in that direction, whatever the layout.
+// Enter makes the selected person the root.
+
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+const centreOf = (el) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
+
+// the closest box ahead in direction [dx, dy]; distance off to the side counts double
+const nearestBox = (from, [dx, dy]) => {
+  const start = centreOf(from);
+  return [...$('viewport').querySelectorAll('[data-id]')]
+    .filter((el) => el.dataset.id !== from.dataset.id)
+    .map((el) => {
+      const c = centreOf(el);
+      const ahead = (c.x - start.x) * dx + (c.y - start.y) * dy;
+      const aside = dx ? Math.abs(c.y - start.y) : Math.abs(c.x - start.x);
+      return { el, ahead, score: ahead + 2 * aside };
+    })
+    .filter((b) => b.ahead > 1)
+    .sort((a, b) => a.score - b.score)
+    .map((b) => b.el)[0];
+};
+
+// pan just enough to bring the selected box back inside the tree, with a margin
+const keepInView = () => {
+  const el = $('viewport').querySelector('.sel');
+  if (!el) return;
+  const view = $('tree').getBoundingClientRect(), r = el.getBoundingClientRect();
+  const m = 30;
+  const shift = (lo, hi, min, max) => (lo < min + m ? min + m - lo : hi > max - m ? max - m - hi : 0);
+  state.view.x += shift(r.left, r.right, view.left, view.right);
+  state.view.y += shift(r.top, r.bottom, view.top, view.bottom);
+  applyView();
+};
+
+// not while typing, using a menu or reading a biography
+const onArrowKey = (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey || $('reader').open || !state.rootId) return;
+  if (event.target.closest('input, select, textarea, [contenteditable]')) return;
+  if (event.key === 'Enter') {
+    if (event.target.closest('button, a, summary')) return;   // Enter on a focused button presses it
+    if (state.selectedId && state.selectedId !== state.rootId) { event.preventDefault(); setRoot(state.selectedId); }
+    return;
+  }
+  const dir = ARROWS[event.key];
+  if (!dir) return;
+  event.preventDefault();
+  const from = $('viewport').querySelector('.sel') || $('viewport').querySelector('.root');
+  const next = from && nearestBox(from, dir);
+  if (!next) return;
+  selectPerson(next.dataset.id);
+  keepInView();
+};
+
+// ---------- Panel separators ----------
+
+const applyPanelWidths = () => {
+  const main = document.querySelector('main');
+  main.style.setProperty('--left', settings.left + 'px');
+  main.style.setProperty('--right', settings.right + 'px');
+};
+
+const sideOf = (el) => (el.id === 'splitLeft' ? 'left' : 'right');
+
+const onSplitDown = (event) => {
+  const el = event.currentTarget;
+  state.split = { side: sideOf(el), x: event.clientX, width: settings[sideOf(el)] };
+  el.setPointerCapture(event.pointerId);
+  el.classList.add('active');
+  document.body.classList.add('resizing');
+};
+
+// each panel keeps at least PANEL_MIN pixels and leaves the tree at least a third of the window
+const onSplitMove = (event) => {
+  const s = state.split;
+  if (!s) return;
+  const dx = event.clientX - s.x;
+  const width = s.side === 'left' ? s.width + dx : s.width - dx;
+  const other = s.side === 'left' ? settings.right : settings.left;
+  const max = window.innerWidth * 2 / 3 - other;
+  settings[s.side] = Math.round(Math.max(PANEL_MIN, Math.min(max, width)));
+  applyPanelWidths();
+};
+
+const onSplitUp = (event) => {
+  if (!state.split) return;
+  state.split = null;
+  event.currentTarget.classList.remove('active');
+  document.body.classList.remove('resizing');
+  saveSettings();
+};
+
+const onSplitDblClick = (event) => {
+  const side = sideOf(event.currentTarget);
+  settings[side] = PANEL_DEFAULTS[side];
+  applyPanelWidths();
+  saveSettings();
+};
+
+// ---------- Start ----------
+
+const isUrl = (name) => /^https?:\/\//i.test(name);
+
+const addUrlOption = (url) => {
+  if ([...$('selFile').options].some((o) => o.value === url)) return;
+  $('selFile').add(new Option('🔗 ' + decodeURIComponent(url.split('/').pop() || url), url));
+};
+
+const fillFileMenu = () => {
+  FILES.forEach((path) => $('selFile').add(new Option(path.replace(FILES_FOLDER, '').replace(SAMPLES_FOLDER, 'sample: '), path)));
+  if (isUrl(settings.file)) addUrlOption(settings.file);
+  else if (!FILES.includes(settings.file)) settings.file = FILES.includes(DEFAULT_FILE) ? DEFAULT_FILE : FILES[0];
+  $('selFile').value = settings.file;
+};
+
+const init = () => {
+  loadSettings();
+  state.link = readLink();
+  if (state.link) applyLinkSettings(state.link);
+  state.wiki = parseWiki();
+  $('svgStyle').textContent = SVG_CSS;
+
+  $('selLayout').value = settings.layout;
+  $('selColor').value = settings.color;
+  $('selUp').value = settings.up;
+  $('selDown').value = settings.down;
+  $('chkSiblings').checked = settings.siblings;
+  $('chkSpouses').checked = settings.spouses;
+  applyPanelWidths();
+
+  $('selFile').addEventListener('change', onFileChange);
+  $('inpFile').addEventListener('change', onOpenFile);
+  $('btnUrl').addEventListener('click', onUrlClick);
+  $('lnkTitle').addEventListener('click', onTitleClick);
+  ['selLayout', 'selColor', 'selUp', 'selDown', 'chkSiblings', 'chkSpouses'].forEach((id) => $(id).addEventListener('change', onSettingChange));
+  $('btnFit').addEventListener('click', fitView);
+  if (document.fullscreenEnabled) {
+    $('btnFull').addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('keydown', onKeyDown);
+  } else {
+    $('btnFull').hidden = true;   // e.g. iPhone Safari, which can't make part of a page full screen
+  }
+  $('selSave').addEventListener('change', onSaveChange);
+  ['selSave', 'selReadme'].forEach((id) => $(id).addEventListener('keydown', onMenuKeyDown));
+  $('inpSearch').addEventListener('input', renderList);
+  $('list').addEventListener('click', onPersonClick);
+  $('details').addEventListener('click', onPersonClick);
+  $('details').addEventListener('click', onBioClick);
+  $('details').addEventListener('click', onCopyLink);
+  window.addEventListener('hashchange', onHashChange);
+  $('reader').addEventListener('click', onReaderClick);
+  $('btnReaderBack').addEventListener('click', onReaderBack);
+  fillReadmeMenu();
+  $('selReadme').addEventListener('change', onReadmeChange);
+  $('btnReaderClose').addEventListener('click', () => $('reader').close());
+  $('tree').addEventListener('click', onTreeClick);
+  $('tree').addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  $('tree').addEventListener('wheel', onWheel, { passive: false });
+  document.addEventListener('keydown', onArrowKey);
+  $('stage').addEventListener('dragover', onDragOver);
+  $('stage').addEventListener('drop', onDrop);
+  ['splitLeft', 'splitRight'].forEach((id) => {
+    $(id).addEventListener('pointerdown', onSplitDown);
+    $(id).addEventListener('pointermove', onSplitMove);
+    $(id).addEventListener('pointerup', onSplitUp);
+    $(id).addEventListener('pointercancel', onSplitUp);
+    $(id).addEventListener('dblclick', onSplitDblClick);
+  });
+
+  fillFileMenu();
+  loadFile(settings.file);
+};
+
+init();
+</script>
+</body>
+</html>
