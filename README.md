@@ -20,7 +20,7 @@ Two family tree viewers for [GEDCOM files](#whats-a-gedcom-file), the standard e
 * Full screen: the ⛶ button at the tree's top right, or the F key, shows the tree alone; Esc leaves
 * Shows Wiki portraits in the tree boxes and the fan
 * Links that open the tree on a person, e.g. `#wiki=Ida-Watkins-Shirk-1864-1951` or `#root=@I08@`, with `&layout=`, `&siblings=1`, `&spouses=0` and `&file=` if wanted (no `&file=` means the master tree); "🔗 Copy link" in the details panel makes one
-* Leaves out living people: anyone with no death or burial record born in the last 110 years
+* Leaves out living people: anyone with no death or burial record born in the last 110 years. A file you open from your own computer shows everyone, since it never leaves your computer
 * Saves the drawing as SVG or PNG (portraits included), or prints it to PDF
 
 ## Your own file

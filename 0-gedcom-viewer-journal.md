@@ -1,5 +1,9 @@
 # GEDCOM Viewer Journal
 
+## 2026-12-13
+
+* **Family Tree 2D shows living people in your own files** — a file opened with 📂 Open… or dropped on the tree now keeps everyone; the living-people rule still applies to the master tree, the samples and files loaded by URL. `buildData` takes `showLiving`, set from `isLocal(settings.file)`. Checked in headless Chrome: the master tree still hides Sergio Pela (b. 1957) and shows me; a private family file opened from disk shows all 47 people
+
 ## 2026-12-12
 
 * **Both viewers now live in `viewers/`** — `index.html` became `viewers/family-tree-2d.html` (Family Tree 2D) and `viewers/Theo-family-tree.html` became `viewers/family-tree-3d.html` (Family Tree 3D), moved with `git mv` so their history follows. Lowercase, hyphenated names keep the web addresses clean (no `%20`)

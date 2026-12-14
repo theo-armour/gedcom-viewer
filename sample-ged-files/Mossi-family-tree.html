@@ -1,0 +1,2926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" data-k>
+<meta name="viewport" content="width=device-width,initial-scale=1" data-k>
+<title data-k>Mossi family tree</title>
+<meta name="claude:search" content="An interactive family tree drawn as a real tree: one person is the trunk and the branches grow either down to their descendants or up to their ancestors. Click a person to read their card, edit their details, add a photo, or add relatives. Switch between a 3D orbiting view and a flat diagram. Also called a genealogy chart or descendant tree." data-k>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Pixelify+Sans:wght@400..700&display=swap" data-k>
+<style data-k>
+/* VOICE: warm, heirloom, quietly delighted — a keepsake, not a database.
+   IDEA: a hand-tinted family-tree print from a family bible, but alive.
+   PICTURE: a real tree — trunk at the root ancestor, a branch grows for every child.
+   COLOUR and TYPE: white ground, bark brown, leaf green, one persimmon accent; Pixelify Sans for the title and names, Inter for everything else.
+   LAYOUT: one flat strip along the top (title, count | search, view, undo, options); the tree is centred below; people are edited in a card. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10140f);--ink:light-dark(#1d1a16,#e9eee4);--mute:light-dark(#6b645b,#a3ab9c);--bark:light-dark(#5b4637,#4a3c32);--leaf:light-dark(#3f7d3a,#6fae5f);--leaf2:light-dark(#9cc48f,#355c2f);--sage:light-dark(#8a9a80,#5f6d58);--acc:light-dark(#c4452f,#f0846f);--hl:light-dark(#3f7fd0,#8fbdf5);--line:light-dark(#e7e2da,#2a3226);--soft:light-dark(#f6f3ee,#171d15);--ground:light-dark(#e6dccb,#232c1f);--barkhi:light-dark(#8a6e58,#6b5a4c);--sky:light-dark(#eef5ea,#141b12);--fol1:light-dark(#34502b,#18251a);--fol2:light-dark(#4d6c3b,#24361f);--fol3:light-dark(#7a9659,#3a5230);--barkdk:light-dark(#2f231b,#211912);--grass1:light-dark(#587e39,#1d2d19);--grass2:light-dark(#7d9757,#26381f);--grass3:light-dark(#36551f,#0f1a0c);--sky1:light-dark(#0a1f42,#030712);--sky2:light-dark(#2a5a90,#0b1830);--sky3:light-dark(#b4c8d4,#1c2a38);--treeline:light-dark(#6d8a7d,#0d1712);--fieldfar:light-dark(#9aac78,#1b281c);--fieldnear:light-dark(#4f7432,#121d10);--leafm:light-dark(#5e9b4f,#4b8a40)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;display:flex;flex-direction:column;height:100vh;height:100dvh}
+h1,h2{font-family:inherit;letter-spacing:-.015em}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+button:hover{border-color:var(--bark)}button:focus-visible,input:focus-visible,textarea:focus-visible,g[tabindex]:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.plank :focus-visible,#empty :focus-visible{outline-color:rgba(255,255,255,.9)!important}
+button.pri{background:var(--leaf);border-color:var(--leaf);color:light-dark(#fff,#0d1a0b)}button.pri:hover{filter:brightness(1.08)}
+button.warn{color:var(--acc)}button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style data-k>
+.main{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-height:520px;position:relative;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2) 46%,var(--sky3) 80%)}
+#scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#scene.three .hills{display:none}
+#flyers{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}#flyers.off{display:none}
+.flap{transform-box:fill-box;transform-origin:center;animation:flap .17s ease-in-out infinite alternate}@keyframes flap{to{transform:scaleX(.28)}}
+.cloud{fill:#fff;opacity:.72}.night .cloud{fill:#9fb0c8;opacity:.05}.sunglow{fill:#fff6c9;opacity:.45}.sun{fill:#ffe48a}.moon{fill:#f3efd9}.star{fill:#fff}
+.hb{fill:var(--grass2)}.hf{fill:var(--grass1)}.ht{fill:none;stroke:var(--grass3);stroke-width:2;stroke-linecap:round}
+.drift{animation:drift linear infinite}@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+.twinkle{animation:tw 3.5s ease-in-out infinite alternate}@keyframes tw{to{opacity:.25}}
+#stage{overflow:auto;position:relative;display:flex;z-index:1}
+#tree{display:block;margin:auto auto 0;flex:none}
+.br{fill:none;stroke:var(--bark);stroke-linecap:round}
+.hl{fill:none;stroke:var(--barkhi);stroke-linecap:round}
+.folA{fill:var(--fol1)}.folB{fill:var(--fol2)}.folC{fill:var(--fol3)}.bark{fill:url(#barkG)}.bkl{fill:none;stroke:var(--barkdk);stroke-width:1.2;stroke-linecap:round;opacity:.45}
+.hl{opacity:.35}
+.mound{fill:var(--grass2)}.mound2{fill:var(--grass1)}.tuft{fill:none;stroke:var(--grass3);stroke-width:2;stroke-linecap:round}.fl0{fill:#f6a5c0}.fl1{fill:#ffd65c}.fl2{fill:#fff}
+.lf{fill:var(--leaf)}
+.node{cursor:pointer}
+.node .card{fill:var(--bg);stroke:var(--line);stroke-width:1.5;filter:drop-shadow(0 3px 6px rgba(40,30,20,.14));transition:stroke .15s}
+.node:hover .card{stroke:var(--bark)}
+.node.sel .card{stroke:var(--hl);stroke-width:3}.node.hit .card{stroke:var(--hl);stroke-width:2.5;stroke-dasharray:6 5}
+.node .av{fill:var(--leaf)}.node.gone .av{fill:var(--sage)}
+.node .ini{fill:#fff;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.02em;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.node .nm{font:600 15px "Pixelify Sans",Inter,system-ui,sans-serif;fill:var(--ink)}
+.node .sub{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
+.node text{pointer-events:none}
+.grow{stroke-dasharray:1;stroke-dashoffset:1;animation:grow 1.1s cubic-bezier(.3,.7,.3,1) forwards}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .5s .8s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes grow{to{stroke-dashoffset:0}}@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+#empty{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;z-index:3}
+.seedcard{max-width:420px;padding:28px 28px 26px;border-radius:24px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 20px 50px rgba(5,15,35,.25)}
+#empty h2{font:600 30px/1.15 "Pixelify Sans",Inter,system-ui,sans-serif;margin:10px 0 8px;color:#fff}#empty p{color:rgba(255,255,255,.8);margin:0 auto 20px;max-width:32ch;font-size:15px;line-height:1.5}
+#empty form{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#empty input{height:44px;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:0 16px;font-size:16px;background:rgba(255,255,255,.12);color:#fff;width:220px;max-width:100%}#empty input::placeholder{color:rgba(255,255,255,.65)}
+#empty button.pri{background:#fff;border-color:#fff;color:#0d2140;font-weight:600}#empty button.pri:hover{filter:none;background:#eef3f8}
+.sample{position:absolute;left:16px;bottom:52px;max-width:min(46%,320px);padding:6px 12px;border-radius:12px;background:rgba(0,0,0,.18);color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.3);font-size:13px;color:var(--mute);z-index:20000;pointer-events:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}#gl.drag{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 14px 5px 5px;border-radius:999px;border:1.5px solid var(--line);background:color-mix(in srgb,var(--bg) 92%,transparent);box-shadow:0 4px 14px rgba(30,25,15,.18);pointer-events:auto;cursor:pointer;text-align:left;max-width:200px;will-change:transform,opacity;transition:border-color .15s,opacity .5s}
+.tag:hover{border-color:var(--bark)}.tag.sel{border:3px solid var(--hl);padding:3px 12px 3px 3px}.tag.hit{border:2.5px dashed var(--hl)}
+.tag i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--leaf);color:#fff;font:600 12px/34px Inter,system-ui,sans-serif;text-align:center;font-style:normal}.tag.gone i{background:var(--sage)}
+.tag b{display:block;font:600 15px/1.2 "Pixelify Sans",Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag small{display:block;font-size:12px;line-height:1.2;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag span{min-width:0}.tag.new{opacity:0!important}
+.plank{position:absolute;top:16px;z-index:25000;color:#fff;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#bar{left:16px;right:16px;top:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:8px 8px 8px 20px}
+.bar-l{display:flex;align-items:baseline;gap:14px;flex-wrap:nowrap;min-width:0;flex:1 1 200px;overflow:hidden}
+.bar-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){#bar{padding:8px 8px 8px 14px}.bar-l{flex-basis:100%}.bar-r{flex:1 1 100%;flex-wrap:nowrap;justify-content:space-between;gap:6px}.plank .bar-r button{padding:0 12px}.plank .bar-r .seg button{padding:0 12px}.findbox{flex:1;min-width:0}.bar-r .findbox #find{width:100%}.bar-r.searching>:not(.findbox){display:none}}
+#title{display:block;width:14ch;min-width:5ch;max-width:100%;font:600 clamp(20px,2.2vw,24px)/1.2 "Pixelify Sans",Inter,system-ui,sans-serif;color:inherit;background:none;border:0;border-bottom:1px dashed transparent;padding:0 0 2px}
+#title:hover,#title:focus{border-bottom-color:rgba(255,255,255,.5);outline:none}
+#title{text-shadow:0 1px 2px rgba(0,0,0,.25)}
+#meta{font-size:14px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#find{display:block;width:min(230px,60vw);height:40px;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:0 38px 0 16px;font-size:16px;background:rgba(255,255,255,.08);color:#fff}
+#find::placeholder{color:rgba(255,255,255,.6)}#find::-webkit-search-cancel-button{display:none}
+.findbox{position:relative}.findbox[hidden]{display:none}
+.plank #findX{position:absolute;right:6px;top:8px;width:24px;height:24px;min-height:24px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);color:#fff}.plank #findX:hover{background:rgba(255,255,255,.32)}
+.plank button.icon[hidden]{display:none}.plank button.icon{flex:none;width:40px;min-height:40px;padding:0;display:grid;place-items:center;border-radius:50%}
+.plank button.icon[aria-expanded=true]{background:#fff;color:#0d2140;border-color:#fff}
+.sg-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.plank button{color:#fff;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3)}
+.plank button:hover{border-color:#fff;background:rgba(255,255,255,.14)}.plank button:disabled{opacity:.45}
+.plank .seg{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3)}
+.plank .seg button{background:none;border:0}
+.plank .seg button[aria-pressed=true]{background:#fff;color:#0d2140}
+.opt{position:relative}
+.plank .menu{position:absolute;right:0;top:calc(100% + 8px);width:230px;padding:6px;border-radius:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:0 12px 30px rgba(30,25,15,.25);text-align:left;z-index:2}
+.plank .menu[hidden]{display:none}
+.plank .menu .mi{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;border-radius:10px;background:none;color:var(--ink);padding:0 12px;font-weight:500}
+.plank .menu .mi:hover{background:var(--soft)}.plank .menu .mi{white-space:nowrap}.plank .menu .mi:focus-visible{outline:2px solid var(--hl)!important;outline-offset:-2px}.plank .menu .mi.arm,.plank .menu .mi.arm:hover{background:var(--acc);color:#fff}.plank .mi.warn{color:var(--acc)}.plank .mi[hidden]{display:none}
+.plank .tgl::after{content:"Off";font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--mute)}
+.plank .tgl[aria-pressed=true]::after{content:"On";background:var(--leaf);color:#fff}
+#status{font-size:12px;color:var(--mute);padding:6px 12px 4px;border-top:1px solid var(--line);margin-top:4px}#status:empty{display:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg)}
+.seg button{min-height:38px;border:0;border-radius:999px;padding:0 16px;background:none}
+.seg button[aria-pressed=true]{background:var(--bark);color:var(--bg)}.seg button:disabled{opacity:.4}
+.tog[aria-pressed=true]{background:var(--bark);border-color:var(--bark);color:var(--bg)}
+#labels.compact .tag span{display:none}#labels.compact .tag{padding:4px;gap:0}#labels.compact .tag.sel{padding:2px}
+.tie line{stroke:var(--bg);stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
+.chip{min-height:34px;padding:0 12px;font-size:14px;border-radius:999px;background:var(--bg)}
+.chip.add{color:var(--leaf);border-color:color-mix(in srgb,var(--leaf) 40%,var(--line));font-weight:700}
+.addrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.addrow>span{font-size:13px;color:var(--mute);margin-right:2px}
+.fam{display:grid;gap:8px;margin:4px 0 6px}.fam>div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:start}
+.fam>div>span{font-size:13px;color:var(--mute);padding-top:7px}.fam>div>div{display:flex;flex-wrap:wrap;gap:6px}
+#hc.editing{width:min(372px,calc(100% - 16px))}
+#hc .hc-form .addrow{gap:6px}#hc .hc-form .addrow>span{flex-basis:100%;font-size:12.5px;font-weight:500;margin:0 0 2px}#hc .hc-form .addrow .chip{flex:none;min-height:32px;padding:0 9px;font-size:13px}.hc-ttl{font:600 18px/1.2 "Pixelify Sans",Inter,system-ui,sans-serif;margin-bottom:10px}
+#hc .f{margin-bottom:10px}#hc .f input,#hc .f textarea{padding:8px 10px}#hc .hc-acts{margin-top:4px}
+#hc{position:absolute;left:0;top:0;z-index:30000;overflow:auto;overscroll-behavior:contain;width:290px;max-width:calc(100% - 16px);background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 36px rgba(30,25,15,.24);padding:16px 16px 14px;opacity:0;transition:opacity .15s;pointer-events:none}
+#hc.on{opacity:1;pointer-events:auto}#hc[hidden]{display:none}
+.hc-hd{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:12px}.hc-id{min-width:0;max-width:100%}
+.hc-ed{position:absolute;top:0;right:0;width:36px;min-height:36px;height:36px;padding:0;border-radius:50%;display:grid;place-items:center;color:var(--mute);background:var(--bg);border:1px solid var(--line)}
+.hc-ed:hover{color:var(--ink);border-color:var(--mute)}
+.hc-acts.ed{align-items:center}.hc-acts.ed .sp{flex:1}.hc-acts.ed button{flex:none;padding:0 16px}
+.hc-acts .ghost{border-color:transparent;background:none;padding:0 6px!important}.hc-acts .ghost.arm{border-color:var(--acc);padding:0 12px!important}
+.hc-hint{font-size:12px;color:var(--mute);margin:8px 0 0}
+#hc .hc-form .addrow{margin:6px 0 14px;padding:0;border:0}
+.hc-av{flex:none;width:56px;height:56px;border-radius:50%;background:var(--leaf);color:#fff;font:600 17px/56px Inter,system-ui,sans-serif;text-align:center}.hc-av.gone{background:var(--sage)}
+.hc-nm{font:600 21px/1.2 "Pixelify Sans",Inter,system-ui,sans-serif;overflow-wrap:anywhere}.hc-yr{font-size:14px;color:var(--mute)}
+#hc dl{display:block;margin:0 0 4px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}#hc dt{margin:12px 0 6px;font-size:12.5px;font-weight:500}#hc dt:first-child{margin-top:0}#hc dl[hidden]{display:none}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}
+.hc-av.photo,.tag i.photo{background-size:cover;background-position:center;color:transparent}
+.ph-row{display:flex;align-items:center;gap:14px;margin:2px 0 14px}.ph-row .hc-av{width:56px;height:56px;line-height:56px;font-size:17px}
+.ph-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ph-av{position:relative;display:block;flex:none;border-radius:50%;cursor:pointer}.ph-av:hover .hc-av{filter:brightness(.92)}.ph-av:focus-within{outline:3px solid var(--hl);outline-offset:3px}
+.ph-badge{position:absolute;right:-3px;bottom:-3px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#1d1a16;border:1px solid rgba(0,0,0,.12);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;left:0;top:0}.ph-msg{flex-basis:100%;font-size:12px;color:var(--acc)}.ph-msg:empty{display:none}
+.pchip{display:inline-flex;align-items:center;min-height:32px;max-width:100%;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;font-weight:500;cursor:pointer}
+.pchip:hover{border-color:var(--leaf);background:color-mix(in srgb,var(--leaf) 8%,var(--bg))}
+.pchip i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--leaf);color:#fff;font:600 10px/24px Inter,system-ui,sans-serif;font-style:normal;text-align:center}.pchip.gone i{background:var(--sage)}
+.pchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hc dt{color:var(--mute)}#hc dd{margin:0;overflow-wrap:anywhere}
+.hc-note{font-size:14px;line-height:1.5;color:var(--ink);margin:8px 0 0;padding:0 4px 0 0;background:none;white-space:pre-line;max-height:13.5em;overflow-y:auto}
+.hc-note[hidden]{display:none}.hc-acts{display:flex;gap:8px}.hc-acts button{flex:1;min-height:40px;padding:0 12px;font-size:14px}#hc .addrow{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.hint3d button{min-height:36px;padding:0 14px;font-size:14px}
+</style>
+<div class="main" data-k>
+<svg id="scene" aria-hidden="true"></svg>
+<section id="stage" aria-label="Family tree">
+  <svg id="tree" role="img" aria-label="Family tree drawing"></svg>
+  <svg id="flyers" aria-hidden="true"></svg>
+  <div id="labels" role="group" aria-label="People"></div>
+  <div id="hc" role="dialog" aria-label="Person details" hidden></div>
+  
+  <div id="empty"><div class="seedcard">
+    <svg width="96" height="84" viewBox="0 0 96 84" aria-hidden="true"><ellipse cx="48" cy="74" rx="34" ry="7" fill="#000" opacity=".22"/><ellipse cx="48" cy="71" rx="30" ry="6" fill="var(--grass1)"/><path d="M48 70C48 56 47 46 48 34" stroke="var(--bark)" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M48 40C33 37 26 24 31 12C44 14 51 26 48 40Z" fill="var(--fol2)"/><path d="M48 46C61 45 69 34 66 23C54 24 47 34 48 46Z" fill="var(--fol3)"/><path d="M48 40C42 31 38 24 33 16" stroke="rgba(255,255,255,.3)" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
+    <h2>Plant the first seed</h2><p>Start with the oldest person you know of. Every child you add grows a new branch.</p>
+    <form id="seed"><input id="seedName" placeholder="Their name" aria-label="Name of first person" required><button class="pri">Plant</button></form>
+  </div></div>
+  <div class="sample" id="sampleNote">Sample family to show how it works. Rename anyone, or press Start fresh.</div>
+</section>
+  <div id="bar" class="plank">
+    <div class="bar-l"><input id="title" aria-label="Tree name" value="My family tree" spellcheck="false"><span id="meta"></span></div>
+    <div class="bar-r">
+      <div class="findbox" id="findWrap" hidden><input id="find" type="search" placeholder="Find a person" aria-label="Find a person" enterkeyhint="go"><button type="button" id="findX" aria-label="Close search" title="Close search"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <button id="findBtn" class="icon" aria-label="Find a person" aria-expanded="false" title="Find a person"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
+      <div class="seg" role="group" aria-label="View"><button data-v="3d" aria-pressed="true">3D</button><button data-v="flat" aria-pressed="false">Flat</button></div>
+      <button id="undo" disabled>Undo</button>
+      <div class="opt"><button id="menuBtn" aria-haspopup="true" aria-expanded="false">Options</button>
+        <div class="menu" id="menu" hidden>
+          <button id="avBtn" class="mi tgl" aria-pressed="false">Avatars only</button>
+          <button id="recenter" class="mi">Recenter the view</button>
+          <button id="gedBtn" class="mi">Open GEDCOM file: ancestors…</button><button id="gedDescBtn" class="mi">Open GEDCOM file: family…</button><input type="file" id="gedFile" accept=".ged,.gedcom" hidden>
+          <button id="fresh" class="mi warn">Start fresh</button>
+          <div id="status"></div>
+        </div></div>
+    </div>
+  </div>
+<style data-k>
+.f{display:block;margin-bottom:12px}.f span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.f input,.f textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.f textarea{min-height:64px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.hint{color:var(--mute);font-size:14px}
+@media(max-width:600px){#hc{width:calc(100% - 16px)}}
+</style>
+</div>
+<script id="gedcom" type="text/plain" data-k>
+0 HEAD
+1 SOUR CLAUDE
+2 NAME Compiled by Claude from public web sources
+1 DATE 11 DEC 2026
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+1 LANG English
+1 SUBM @SUB1@
+1 NOTE Family of Atilio Mossi Jr. and Leanna (Giovanzana) Mossi of San Francisco.
+2 CONT IMPORTANT: Leanna's birth surname was GIOVANZANA, not Paladini. The Paladini
+2 CONT connection is through Atilio Jr.'s mother, Ercelia Paladini, daughter of
+2 CONT Achille Paladini, the San Francisco "Fish King."
+2 CONT Items marked INFERRED or UNVERIFIED in notes need confirmation from primary
+2 CONT records. Living persons carry a birth year or an estimated range.
+0 @SUB1@ SUBM
+1 NAME Theo
+0 @I1@ INDI
+1 NAME Atilio Achille /Mossi/ Jr.
+2 GIVN Atilio Achille
+2 SURN Mossi
+2 NSFX Jr.
+2 NICK Til
+1 SEX M
+1 BIRT
+2 DATE 1934
+2 PLAC San Francisco, San Francisco County, California, USA
+2 NOTE California Birth Index, as "Atilio Achille Mossi", mother's maiden
+3 CONT name Paladini (S38). Middle name after his grandfather Achille.
+2 SOUR @S38@
+1 RESI
+2 DATE 1950
+2 ADDR 619 Marina Boulevard, San Francisco, California, USA
+2 NOTE Age 15, with his parents, Clara and John (1950 census).
+2 SOUR @S37@
+1 RESI
+2 PLAC San Francisco, San Francisco County, California, USA
+1 EDUC St. Ignatius High School, San Francisco, class of 1952
+2 SOUR @S9@
+2 SOUR @S17@
+1 EDUC Notre Dame des Victoires school, San Francisco
+2 SOUR @S17@
+1 EDUC University of San Francisco, probably class of 1957 (listed 1956)
+2 SOUR @S18@
+1 NOTE Living as of 2021 (surviving husband in Leanna's obituary).
+2 CONT ST. IGNATIUS (S17): listed as "Mossi, Attilio A." (two t's). Known as
+2 CONT "Til"; a member of "the famous Hillbillies" and played with the "Room
+2 CONT Service" orchestra; planned to go on to Santa Clara. Also in the Senior
+2 CONT Retreat photo.
+2 CONT USF (S18): "Atilio A. Mossi" is in a name-only class roster in the
+2 CONT 1956 Don (printed p. 44), between Morotto and Mulholland. The roster
+2 CONT follows the seniors and its officers (William Mulholland, president)
+2 CONT were 1957 seniors, so probably the class of 1957, as juniors. Same
+2 CONT unusual spelling, so very likely him. Not found in the full OCR text of
+2 CONT the 1953, 1954, 1955, 1957 or 1958 Don: no senior entry in 1957, so he
+2 CONT may have left before his senior year, or the entry was lost in the OCR.
+2 CONT School, major and degree not found.
+2 CONT SANTA CLARA (S20): no Mossi in the OCR text of the Redwood yearbooks
+2 CONT 1953-1958; the alphabetical lists for 1953, 1954 and 1956 skip from
+2 CONT Mori/Morabito to the next name. Suggests he did not go there, but the
+2 CONT OCR is incomplete and the page images were not read.
+2 CONT FATHER CONFIRMED: named as a child of Atilio Mossi in the 1965 death
+2 CONT notice, with Mrs. Philip Morrissey and John Mossi, S.J.
+2 CONT SIBLINGS CONFIRMED: 1965 notice and Clara's 2019 obituary.
+2 CONT MOTHER CONFIRMED: Ercelia Paladini. His California Birth Index entry
+2 CONT gives his mother's maiden name as Paladini (S38), and the 1950 census
+2 CONT has him in her household (S37).
+1 SOUR @S37@
+1 SOUR @S38@
+1 SOUR @S17@
+1 SOUR @S18@
+1 SOUR @S20@
+1 SOUR @S12@
+1 FAMS @F1@
+1 FAMC @F2@
+1 SOUR @S1@
+1 SOUR @S3@
+0 @I2@ INDI
+1 NAME Leanna /Giovanzana/
+2 GIVN Leanna
+2 SURN Giovanzana
+1 NAME Leanna /Mossi/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE 28 APR 1935
+2 PLAC San Francisco, San Francisco County, California, USA
+2 SOUR @S1@
+1 DEAT
+2 DATE 8 JUL 2021
+2 SOUR @S1@
+1 RESI
+2 DATE 1950
+2 PLAC San Francisco, San Francisco County, California, USA
+2 ADDR 3115 Gough Street, San Francisco, California, USA
+2 NOTE In her parents' household, age 14 (1950 census). In 1940, age 4, as
+3 CONT "Leanna M," at 278 Avila Street with her parents and grandparents.
+2 SOUR @S22@
+2 SOUR @S27@
+1 EDUC University of California, Berkeley; probably class of 1956
+2 SOUR @S23@
+1 OCCU Teacher, San Francisco Unified School District; later real estate
+1 NOTE Married her high school sweetheart, Atilio. Survived by 8 grandchildren
+2 CONT and 5 great-grandchildren. Celebration of life 30 Jul 2021,
+2 CONT St. Stephen's Church, San Francisco.
+2 CONT BERKELEY (S23): member of Kappa Alpha Theta, listed with the sophomores
+2 CONT in the 1954 Blue and Gold and the juniors in 1955 ("Leanne"), so
+2 CONT probably the class of 1956. A garbled index entry in 1956 may be her.
+2 CONT Not in the 1957 or 1958 volumes. No major or other activities given.
+2 CONT HIGH SCHOOL: not found. Searched in full and not found: Lowell and
+2 CONT Washington (1952, 1953), Star of the Sea, Polytechnic and Mission (1953).
+2 CONT Galileo, the Marina's public high school, has no 1951-1953 yearbooks
+2 CONT online.
+1 SOUR @S22@
+1 SOUR @S23@
+1 FAMS @F1@
+1 FAMC @F3@
+1 SOUR @S1@
+1 SOUR @S2@
+0 @I3@ INDI
+1 NAME Kathleen /Mossi/
+2 NICK Kathy
+1 SEX F
+1 BIRT
+2 DATE BET 1957 AND 1965
+2 NOTE Year not found. After her parents' marriage (Feb 1957) and before
+3 CONT July 1965, when her grandfather's obituary names her (S44).
+2 SOUR @S42@
+2 SOUR @S44@
+1 NOTE Living. Married name Paver; husband James (Jim) Paver.
+1 FAMS @F10@
+1 FAMC @F1@
+1 SOUR @S1@
+1 SOUR @S2@
+0 @I4@ INDI
+1 NAME Patricia /Mossi/
+2 NICK Trish
+1 SEX F
+1 BIRT
+2 DATE BET 1957 AND 1965
+2 NOTE Year not found. After her parents' marriage (Feb 1957) and before
+3 CONT July 1965, when her grandfather's obituary names her (S44).
+2 SOUR @S42@
+2 SOUR @S44@
+1 NOTE Living. Married name Davenport; husband Rick Davenport.
+1 FAMS @F11@
+1 FAMC @F1@
+1 SOUR @S1@
+1 SOUR @S2@
+0 @I5@ INDI
+1 NAME Robert /Mossi/
+2 NICK Rob
+1 SEX M
+1 BIRT
+2 DATE BET 1957 AND 1975
+2 NOTE Year not found. After his parents' marriage (Feb 1957). Not named in
+3 CONT his grandfather's July 1965 obituary index, which lists a grandson
+3 CONT "John", Kathleen and Patricia; he may have been born after it, or be
+3 CONT the misread "John".
+2 SOUR @S42@
+2 SOUR @S44@
+1 NOTE Living. Wife Elizabeth.
+1 FAMS @F12@
+1 FAMC @F1@
+1 SOUR @S1@
+1 SOUR @S2@
+0 @I6@ INDI
+1 NAME Atilio /Mossi/ Sr.
+2 GIVN Atilio
+2 SURN Mossi
+2 NSFX Sr.
+1 SEX M
+1 BIRT
+2 DATE 20 MAY 1905
+2 PLAC Gilroy, Santa Clara County, California, USA
+2 SOUR @S4@
+1 DEAT
+2 DATE 5 JUL 1965
+2 PLAC San Francisco, San Francisco County, California, USA
+2 SOUR @S4@
+1 BURI
+2 PLAC Gavilan Hills Memorial Park, Gilroy, Santa Clara County, California, USA
+2 NOTE Section 4, next to Rosa Mossi.
+2 SOUR @S4@
+1 OCCU Farmer, self-employed (1940 draft card); proprietor, farm (1950 census)
+2 SOUR @S39@
+2 SOUR @S37@
+1 RESI
+2 DATE 1920
+2 PLAC Gilroy Township, Solis Precinct, Santa Clara County, California, USA
+2 NOTE Age 14, with his mother Rosa and sister Modesta (1920 census; the
+3 CONT index shows the household badly, with a "Frank Bray" as father).
+2 SOUR @S43@
+1 RESI
+2 DATE 1930
+2 PLAC Gilroy, Santa Clara County, California, USA
+2 NOTE Age 24, single, with his parents John (57, born Argentina) and Rosa
+3 CONT (47, born Italy) and sister Modesta (23) (1930 census).
+2 SOUR @S43@
+1 RESI
+2 DATE 1950
+2 ADDR 619 Marina Boulevard, San Francisco, California, USA
+2 NOTE With Ercelia, Atilio 15, Clara 14, John 5, and a nephew, George
+3 CONT "Suportina", 23 (1950 census; indexed as "Otilis Mossi", age 44).
+2 SOUR @S37@
+1 NOTE Spelled "Artillo" in the 1922 county history. Obituary: San Francisco
+2 CONT Examiner, 9 Jul 1965, p. 32 (not yet read). Death notice 10 Jul 1965,
+2 CONT p. 43: father of Atilio Mossi, Mrs. Philip Morrissey, and John Mossi,
+2 CONT S.J.; son of Rosa Mossi; brother of Mrs. Ezio Scalmanini. No wife named.
+2 CONT MARRIAGE TO ERCELIA PALADINI: she is the contact person on his 1940
+2 CONT draft card (S39), and they were living together with their three
+2 CONT children in 1950 (S37). Married between 1930 (single, at home in
+2 CONT Gilroy) and 1934 (Atilio Jr. born). Marriage record not found.
+2 CONT SECOND MARRIAGE: Alexia M. Dennis (born Mautino), 19 Sep 1958, San
+2 CONT Francisco (S42). She died 10 Feb 1965 (S44).
+2 CONT OBITUARY INDEX, 9 Jul 1965 (S44): children Atilio Mossi, Jr. and Mrs.
+2 CONT Philip Morrissey; grandchildren John, Kathleen and Patricia; Rosa
+2 CONT (indexed as a sister, but his mother per the death notice) and Mrs.
+2 CONT Ezio Scalmanini.
+2 CONT NOTE: FamilySearch's shared tree (G4V2-PWW) wrongly attaches his son's
+2 CONT 1957 marriage to Leanna Giovanzana to him.
+1 SOUR @S12@
+1 SOUR @S37@
+1 SOUR @S39@
+1 SOUR @S42@
+1 SOUR @S43@
+1 SOUR @S44@
+1 FAMS @F2@
+1 FAMS @F4@
+1 FAMC @F5@
+1 SOUR @S4@
+1 SOUR @S5@
+0 @I7@ INDI
+1 NAME Ercelia /Paladini/
+2 GIVN Ercelia
+2 SURN Paladini
+1 NAME Ercelia /Mossi/
+2 TYPE married
+1 NAME Ercelia /McGuire/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE 24 AUG 1899
+2 PLAC California, USA
+2 NOTE California Death Index and Social Security index (S36). Age 10 in the
+3 CONT 1910 census agrees; she gave her age as 44 in 1950.
+2 SOUR @S36@
+1 RESI
+2 DATE 1910
+2 PLAC San Francisco, San Francisco County, California, USA
+2 NOTE Age 10, as "Erfilia", with her parents Achille and Catherine and her
+3 CONT brothers and sisters (1910 census).
+2 SOUR @S41@
+1 RESI
+2 DATE 1950
+2 ADDR 619 Marina Boulevard, San Francisco, California, USA
+2 NOTE With her husband Atilio Mossi and their children (1950 census).
+2 SOUR @S37@
+1 RESI
+2 DATE 1958
+2 PLAC San Francisco, San Francisco County, California, USA
+2 SOUR @S6@
+1 DEAT
+2 DATE 21 MAY 1986
+2 PLAC San Francisco, San Francisco County, California, USA
+2 SOUR @S36@
+1 BURI
+2 PLAC Holy Cross Catholic Cemetery, Colma, San Mateo County, California, USA
+2 NOTE Find a Grave index, as "Ercelia P Paladini McGuire".
+2 SOUR @S36@
+1 NOTE PARENTS: Achille Paladini and Catherine Barbetta. Her death index gives
+2 CONT her mother's maiden name as "Barbata"; her mother's 1922 obituary lists
+2 CONT her among the children (as "Erstha"); and she is in the family in the
+2 CONT 1910 census (S36, S41).
+2 CONT FIRST MARRIAGE: Atilio Mossi, Sr.; children Atilio Achille (1934), Clara
+2 CONT Cecile (1936) and John (about 1945). The birth indexes for Atilio and
+2 CONT Clara give their mother's maiden name as Paladini (S38). Still married
+2 CONT in 1950 (S37). "Mrs. Ercelia Paladini Mossi" hosted Clara's engagement
+2 CONT party in April 1958 (S6).
+2 CONT SECOND MARRIAGE: John J. McGuire (about 1896-1978). His 1978 obituary
+2 CONT names her as his wife and lists Atilio Mossi, Clara Morrissey and Rev.
+2 CONT John Mossi as their children (S40). "Ercelia McGuire" in her sister
+2 CONT Henrietta's 1973 death notice (S7). Marriage date not found.
+1 FAMS @F2@
+1 FAMS @F16@
+1 FAMC @F6@
+1 SOUR @S6@
+1 SOUR @S7@
+1 SOUR @S36@
+1 SOUR @S37@
+1 SOUR @S40@
+1 SOUR @S41@
+0 @I8@ INDI
+1 NAME Clara Cecile /Mossi/
+2 GIVN Clara Cecile
+2 SURN Mossi
+1 NAME Clara C. /Morrissey/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE 17 FEB 1936
+2 PLAC San Francisco, San Francisco County, California, USA
+2 NOTE California Birth Index: Clara Cecile Mossi, mother's maiden name
+3 CONT Paladini (S38).
+2 SOUR @S3@
+2 SOUR @S38@
+1 DEAT
+2 DATE 12 NOV 2019
+2 PLAC Daly City, San Mateo County, California, USA
+2 SOUR @S3@
+1 EDUC Notre Dame des Victoires High School; Notre Dame de Namur University
+1 OCCU Teacher, SFUSD (10 years); docent, Fine Arts Museums of San Francisco (40 years)
+1 NOTE Funeral Mass 4 Dec 2019, St. Brendan's Church, San Francisco,
+2 CONT Fr. John Mossi, SJ presiding.
+1 FAMS @F7@
+1 FAMC @F2@
+1 SOUR @S3@
+1 SOUR @S6@
+0 @I9@ INDI
+1 NAME Philip Musto /Morrissey/
+2 GIVN Philip Musto
+2 SURN Morrissey
+1 SEX M
+1 BIRT
+2 DATE 1934
+2 PLAC San Francisco, San Francisco County, California, USA
+2 SOUR @S8@
+1 DEAT
+2 DATE 2024
+2 SOUR @S8@
+1 EDUC St. Ignatius High School (1952); University of San Francisco; University of California Medical School (1957)
+1 OCCU Physician
+1 NOTE Son of Dr. and Mrs. Edmund J. Morrissey. Fifth-generation Californian.
+2 CONT ST. IGNATIUS 1952 (S17): twice president of his registry class; won a
+2 CONT block in swimming after four seasons on the swim teams and was
+2 CONT co-captain of the varsity swimmers; chairman of the Ad Drive in his
+2 CONT senior year; treasurer of the Sodality.
+2 CONT USF (S18): in the Wasmann Biological Society photos in the 1953 and 1954
+2 CONT Don, and probably 1955; in the 1955 Club Council photo; listed with the
+2 CONT class of '56 in the 1954 Don.
+2 CONT UCSF (S21): in the Medi-Cal yearbooks for 1957, 1958 and 1959 with the
+2 CONT same classmates; graduated M.D. with the class of 1959, hometown San
+2 CONT Francisco; member of Nu Sigma Nu medical fraternity. The obituary's
+2 CONT "1957" for medical school may be the year he entered or a mistake.
+2 CONT UNCERTAIN (search summaries only): a Doximity listing for a Philip
+2 CONT Morrissey, MD, otolaryngologist (ear, nose and throat) in San Francisco,
+2 CONT UCSF class of 1959, residencies 1959-1964. Fits him, but the page could
+2 CONT not be read and nothing on it confirms his birth year or family.
+1 SOUR @S17@
+1 SOUR @S18@
+1 SOUR @S21@
+1 FAMS @F7@
+1 SOUR @S8@
+1 SOUR @S6@
+0 @I10@ INDI
+1 NAME John /Mossi/
+2 NPFX Fr.
+2 NSFX SJ
+1 SEX M
+1 OCCU Jesuit priest
+1 BIRT
+2 DATE 1944
+2 PLAC California, USA
+2 NOTE Year per Theo, Dec 2026. Age 5 in the 1950 census (April 1950), at
+3 CONT home with his parents (S37), which fits a birth after April 1944. Fits
+3 CONT 60 years a Jesuit in 2022.
+2 SOUR @S37@
+1 NOTE Living as of 2022. Brother of Clara and Atilio (1965, 2019).
+2 CONT Identity of the Jesuits West Fr. John Mossi confirmed by Theo, Dec 2026.
+2 CONT JESUITS WEST: in benefactor relations / the Advancement Office (2019,
+2 CONT 2022; S19, S13). Taught at Gonzaga University (dates not given; S13).
+2 CONT Honored by Ignatians West on 10 Nov 2019 "for outstanding service in
+2 CONT ministry and church life," for celebrating Mass and giving retreats and
+2 CONT workshops for its members (S19).
+2 CONT Listed as "John P. Mossi" in Jesuits West magazines, 2016-2020 (search
+2 CONT summaries only).
+1 SOUR @S19@
+1 SOUR @S12@
+1 SOUR @S13@
+1 FAMC @F2@
+1 SOUR @S3@
+0 @I11@ INDI
+1 NAME Peter Paul /Giovanzana/
+2 GIVN Peter Paul
+2 SURN Giovanzana
+1 NAME Pietro /Giovanzana/
+2 TYPE birth
+1 SEX M
+1 BIRT
+2 DATE 27 MAY 1906
+2 PLAC Torre de' Busi, Bergamo, Lombardy, Italy
+2 NOTE Date and town from his naturalization records and 1940 draft card
+3 CONT (spelled "Toredibusi", "Tore di Busi", "Tore De Buzzi"); his obituary
+3 CONT says near Bergamo.
+2 SOUR @S29@
+2 SOUR @S32@
+1 IMMI
+2 DATE 1914
+2 PLAC USA
+2 SOUR @S2@
+1 NATU
+2 DATE 1933
+2 PLAC California, USA
+2 NOTE Naturalization records dated 25 Jan 1929, 25 Aug 1933 (as "Peter or
+3 CONT Pietro," wife Olga) and 4 Dec 1933; index only, not read in full.
+2 SOUR @S29@
+1 DEAT
+2 DATE 9 MAR 2008
+2 PLAC The Heritage, San Francisco, San Francisco County, California, USA
+2 NOTE The Find a Grave index gives 7 Mar 2008.
+2 SOUR @S2@
+2 SOUR @S32@
+1 BURI
+2 PLAC Italian Cemetery, Colma, San Mateo County, California, USA
+2 SOUR @S33@
+1 OCCU Furniture retailer: Columbus Avenue (mid-1930s), Pacific at Polk (1950s), Greenwich Street
+1 OCCU Proprietor, retail furniture store (1950 census)
+2 SOUR @S22@
+1 RESI
+2 DATE 1935
+2 ADDR 278 Avila Street, San Francisco, California, USA
+2 NOTE Same house in 1935 and 1940; owned, valued at $9,000 in 1940. The
+3 CONT household included Olga's parents, Natale and Josephine Lenci.
+2 SOUR @S27@
+1 RESI
+2 DATE 1950
+2 ADDR 3115 Gough Street, San Francisco, California, USA
+2 NOTE Between Chestnut and Francisco. Read from the original census page:
+3 CONT street "Gough" on the previous page, house number 3115, lines 11-16.
+2 SOUR @S22@
+1 OCCU Proprietor, retail furniture (1940 census; an employer)
+2 SOUR @S27@
+1 OCCU Columbia Furniture Co. (employer named on his draft card, 16 Oct 1940)
+2 SOUR @S29@
+1 NOTE Funeral Mass 13 Mar 2008, Sts. Peter and Paul Church, San Francisco.
+2 CONT Interment private.
+2 CONT The obituary's age 101 at death fits his 1906 birth.
+2 CONT UNCERTAIN (S24, search summary only): the 1982 San Francisco directory
+2 CONT lists "Peter Giovanzana Furniture & Interiors" at 2400 Greenwich St.,
+2 CONT with Peter P. and Olga.
+2 CONT PARENTS: Antonio Giovanzana and Matilda Carminati, named on his 1930
+2 CONT marriage record (S28); his parents' obituaries list him among their
+2 CONT children (S31).
+1 FAMS @F3@
+1 FAMC @F14@
+1 SOUR @S2@
+1 SOUR @S22@
+1 SOUR @S24@
+1 SOUR @S28@
+1 SOUR @S29@
+0 @I12@ INDI
+1 NAME Olga Jean /Lenci/
+2 GIVN Olga Jean
+2 SURN Lenci
+1 NAME Olga /Giovanzana/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE 22 DEC 1905
+2 PLAC California, USA
+2 SOUR @S25@
+1 RESI
+2 DATE 1910
+2 PLAC San Francisco, San Francisco County, California, USA
+2 NOTE Age 4, with her parents and baby sister Lena (1910 census).
+2 SOUR @S27@
+1 RESI
+2 DATE 1930
+2 PLAC San Francisco, San Francisco County, California, USA
+2 NOTE Age 24, single, with her parents (1930 census).
+2 SOUR @S27@
+1 OCCU Bookkeeper, retail furniture store (1950 census)
+2 SOUR @S22@
+1 DEAT
+2 DATE 12 OCT 1987
+2 PLAC San Francisco, San Francisco County, California, USA
+2 NOTE Age 81.
+2 SOUR @S25@
+1 BURI
+2 PLAC Italian Cemetery, Colma, San Mateo County, California, USA
+2 SOUR @S33@
+1 NOTE MAIDEN NAME LENCI: daughter of Natale Lenci and Josephine Picetti
+2 CONT (California Death Index and San Francisco funeral home record, S25);
+2 CONT her parents lived with her in 1940 and 1950. Husband named as "Peter P
+2 CONT Giovanzana" in the funeral home record. Middle name Jean: "Olga Jean
+2 CONT Giovanzana" on Peter's 1940 draft card (S29); "Olga J" in the 1940
+2 CONT census. Married Peter at age 24 (S28), where her mother is indexed as
+2 CONT "Giuseppina Parccetti" (Picetti).
+1 FAMS @F3@
+1 FAMC @F13@
+1 SOUR @S1@
+1 SOUR @S2@
+1 SOUR @S22@
+1 SOUR @S25@
+0 @I13@ INDI
+1 NAME Sandra /Giovanzana/
+1 SEX F
+1 BIRT
+2 DATE ABT 1941
+2 NOTE Age 9 in the 1950 census.
+2 SOUR @S22@
+1 NOTE Living as of 2021. Married name Nauman; husband Marston Nauman.
+1 SOUR @S22@
+1 FAMC @F3@
+1 SOUR @S1@
+1 SOUR @S2@
+0 @I14@ INDI
+1 NAME John /Mossi/
+1 SEX M
+1 BIRT
+2 DATE 18 OCT 1872
+2 PLAC Buenos Aires, Argentina
+2 SOUR @S5@
+1 RESI
+2 DATE 1900
+2 PLAC Burnett Township, Santa Clara County, California, USA
+2 NOTE Age 29, born Oct 1871 in Argentina, arrived in the US in 1889; both
+3 CONT parents born in Switzerland; married one year, wife Rosie, 18 (1900
+3 CONT census).
+2 SOUR @S47@
+1 DEAT
+2 DATE 3 AUG 1946
+2 PLAC Santa Clara County, California, USA
+2 SOUR @S47@
+2 SOUR @S4@
+1 OCCU Vineyardist and rancher, Watsonville Road, near Gilroy
+1 NOTE Taken to Switzerland by his mother in 1876 and educated there. Bought
+2 CONT 40 acres on Watsonville Road in 1910.
+2 CONT PARENTS: Giovanni Mossi and Maria Martignoni; his death index gives his
+2 CONT mother's maiden name as Martignone (S47). His sister Orsola was born in
+2 CONT Carena, Ticino, in 1877 (S45). The 1900 census gives his arrival in
+2 CONT the US as 1889.
+2 CONT UNVERIFIED (S14, search summaries only): came to the Santa Clara Valley
+2 CONT in 1892 and worked on two Morgan Hill-area ranches until 1899, then rented
+2 CONT a vineyard. The family ran a vineyard and orchards on the Watsonville Road
+2 CONT ranch from 1920 until the late 1960s, under the Solis Winery name. One
+2 CONT column names him among the local growers who founded Solis Winery, which
+2 CONT may not fit his 1892 arrival.
+1 SOUR @S14@
+1 FAMS @F5@
+1 FAMC @F8@
+1 SOUR @S5@
+1 SOUR @S4@
+0 @I15@ INDI
+1 NAME Rosa /Mautino/
+2 GIVN Rosa
+2 SURN Mautino
+2 NICK Rosie
+1 NAME Rosa /Mossi/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE 17 MAY 1883
+2 PLAC Italy
+2 NOTE California Death Index, Social Security index and Find a Grave agree;
+3 CONT the 1900 census gives May 1882. Town in Italy not found.
+2 SOUR @S48@
+1 IMMI
+2 DATE 1891
+2 PLAC USA
+2 NOTE Year of arrival in the 1900 census, so she came at about age 8.
+2 SOUR @S48@
+1 RESI
+2 DATE 1900
+2 PLAC Burnett Township, Santa Clara County, California, USA
+2 NOTE Age 18, married one year, no children yet, with John Mossi (1900
+3 CONT census).
+2 SOUR @S48@
+1 RESI
+2 DATE 1950
+2 PLAC Gilroy, Santa Clara County, California, USA
+2 NOTE Age 66, widowed, a naturalized citizen, head of the household, with
+3 CONT her daughter Modesta Scalmanini and grandson John F. Scalmanini, 15
+3 CONT (1950 census).
+2 SOUR @S48@
+1 DEAT
+2 DATE 7 MAR 1966
+2 PLAC Santa Clara County, California, USA
+2 NOTE Social Security index gives her last residence as Gilroy.
+2 SOUR @S48@
+2 SOUR @S4@
+1 BURI
+2 PLAC Gavilan Hills Memorial Park, Gilroy, Santa Clara County, California, USA
+2 SOUR @S48@
+1 NOTE Find a Grave spells the maiden name "Mantino", as does her 1899
+2 CONT marriage record; the 1922 county history gives "Mautino," used here.
+2 CONT Married John Mossi on 15 Jan 1899 at 16 (S47).
+2 CONT PARENTS: Frank Mautino of Gilroy per the 1922 county history (S5).
+2 CONT Probably the Frank Mautino (about 1843-1915) and Maria Hilda Mautino
+2 CONT (1853-1914) buried at Gavilan Hills, Gilroy, where Rosa is buried
+2 CONT (S49); no record seen names her as their daughter.
+2 CONT POSSIBLE BROTHER: Gaudenzio Francesco (Frank) Mautino, born 1 Jan 1875,
+2 CONT died 4 Apr 1942 in Los Angeles, son of Frank Mautino and Maria
+2 CONT "Berolate" (S49).
+2 CONT NOT A SISTER: Francesca Catherine Mautino Camino (1875-1951, Gilroy) was
+2 CONT a daughter of John and Margaret Mautino; perhaps a cousin. Alexia
+2 CONT Mautino Mossi's parents were not found.
+2 CONT UNVERIFIED (S14, search summaries only): after John's death in 1946,
+2 CONT Solis Winery labels named Rosa Mossi as proprietor.
+1 SOUR @S14@
+1 FAMS @F5@
+1 FAMC @F9@
+1 SOUR @S5@
+1 SOUR @S4@
+1 SOUR @S47@
+1 SOUR @S48@
+1 SOUR @S49@
+0 @I16@ INDI
+1 NAME Modesta A. /Mossi/
+1 NAME Modesta A. /Scalmanini/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE 1906
+2 SOUR @S4@
+1 DEAT
+2 DATE 1990
+2 SOUR @S4@
+1 NOTE Husband Ezio Scalmanini (1965 death notice of her brother).
+2 CONT UNVERIFIED (S14, search summaries only): Ezio took over Solis Winery in
+2 CONT Rosa's later years; another column has him running his winery on
+2 CONT Watsonville Road from 1939 through 1970.
+1 SOUR @S14@
+1 FAMC @F5@
+1 SOUR @S12@
+1 SOUR @S4@
+1 SOUR @S5@
+0 @I17@ INDI
+1 NAME Giovanni /Mossi/
+2 GIVN Giovanni
+2 SURN Mossi
+1 NAME John /Mossi/
+1 NAME Joannes /Mossi/
+1 NAME Juan /Mossi/
+1 SEX M
+1 BIRT
+2 DATE ABT 1840
+2 PLAC Canton Ticino, Switzerland
+2 NOTE "About age 80" in the 1922 county history.
+2 SOUR @S5@
+1 NOTE NAME: Ticino is Italian-speaking, so he was Giovanni; "John" in the
+2 CONT 1922 county history, "Joannes" (Latin) in Ticino parish books, and
+2 CONT probably "Juan" in Argentina. Not "Johann", the German form.
+2 CONT WIFE: Maria (Marie) Martignoni. Named as Orsola's parents with him in
+2 CONT her two Social Security files (S45); "Martignone" is the mother's
+2 CONT maiden name in his son John's California death index (S47).
+2 CONT CHILDREN: John (born 18 Oct 1872, Buenos Aires) and Orsola (born 1877,
+2 CONT Carena, Switzerland). UNCERTAIN: an Alexander Mossi, born 1877, died
+2 CONT 25 Jan 1880, buried at Giubiasco, son of "Joannis" and Maria (S46),
+2 CONT may be another child, perhaps Orsola's twin.
+2 CONT CANDIDATE FOR HIS DEATH (S46): Joannes Mossi, son of Jacobus (Giacomo),
+2 CONT died 10 Oct 1921 aged 81 and buried at Giubiasco, Ticino, which is at
+2 CONT the foot of the Valle Morobbia, where Carena lies. Age and place fit;
+2 CONT the record names no wife or children, so not proven.
+2 CONT ARGENTINA: a Felipe Mossi and Teresa Martignone (or Martignoni) had
+2 CONT children in Buenos Aires and Uruguay from about 1872 to 1890, possibly
+2 CONT relatives. A Juan Mossi and Juana Pizo with children at Dolores,
+2 CONT Buenos Aires (1864-1872) are a different couple: the wife's name does
+2 CONT not match.
+1 FAMS @F8@
+1 SOUR @S5@
+1 SOUR @S45@
+1 SOUR @S46@
+0 @I45@ INDI
+1 NAME Maria /Martignoni/
+2 GIVN Maria
+2 SURN Martignoni
+1 NAME Marie /Martignoni/
+1 NAME Maria /Mossi/
+2 TYPE married
+1 SEX F
+1 NOTE Wife of Giovanni Mossi; mother of John (1872) and Orsola (1877). The
+2 CONT 1922 county history says she took John to Switzerland in 1876. Spelled
+2 CONT Martignoni, Martignone and "Martignovi" in the indexes (S45, S47).
+1 FAMS @F8@
+1 SOUR @S45@
+1 SOUR @S47@
+0 @I46@ INDI
+1 NAME Orsola /Mossi/
+2 GIVN Orsola
+2 SURN Mossi
+1 NAME Orsola /Danzi/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE 1877
+2 PLAC Carena, Sant'Antonio, Ticino, Switzerland
+2 NOTE Social Security files give 10 Dec 1877 and 12 Oct 1877; birthplace
+3 CONT "Stant Corena", read as Sant'Antonio-Carena (S45).
+2 SOUR @S45@
+1 DEAT
+2 DATE 15 APR 1966
+2 PLAC Washington, District of Columbia, USA
+2 SOUR @S45@
+1 NOTE John Mossi's sister. Married name Danzi (also indexed "Danri").
+1 FAMC @F8@
+1 SOUR @S45@
+0 @I18@ INDI
+1 NAME Frank /Mautino/
+1 NAME Francesco /Mautino/
+1 SEX M
+1 BIRT
+2 DATE ABT 1843
+2 SOUR @S49@
+1 RESI
+2 PLAC Gilroy, Santa Clara County, California, USA
+1 DEAT
+2 DATE 6 DEC 1915
+2 SOUR @S49@
+1 BURI
+2 PLAC Gavilan Hills Memorial Park, Gilroy, Santa Clara County, California, USA
+2 SOUR @S49@
+1 NOTE Rosa's father per the 1922 county history (S5). The birth, death and
+2 CONT burial are those of the Frank Mautino buried at Gavilan Hills, Gilroy
+2 CONT (S49): probably him, not proven. A Gaudenzio Francesco Mautino
+2 CONT (1875-1942) was a son of a Frank Mautino and Maria "Berolate".
+1 FAMS @F9@
+1 SOUR @S5@
+1 SOUR @S49@
+0 @I47@ INDI
+1 NAME Maria Hilda //
+1 NAME Maria Hilda /Mautino/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE JUL 1853
+2 SOUR @S49@
+1 DEAT
+2 DATE 24 MAR 1914
+2 SOUR @S49@
+1 BURI
+2 PLAC Gavilan Hills Memorial Park, Gilroy, Santa Clara County, California, USA
+2 SOUR @S49@
+1 NOTE UNCERTAIN as Rosa's mother: buried at Gavilan Hills with Frank Mautino,
+2 CONT where Rosa is buried; no record seen links them. Possibly the Maria
+2 CONT "Berolate" named as Gaudenzio Frank Mautino's mother. Maiden name not
+2 CONT confirmed.
+1 FAMS @F9@
+1 SOUR @S49@
+0 @I19@ INDI
+1 NAME Alexia M. /Mautino/
+2 GIVN Alexia M.
+2 SURN Mautino
+1 NAME Alexia M. /Dennis/
+2 TYPE married
+1 NAME Alexia /Mossi/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE 19 DEC 1914
+2 SOUR @S44@
+1 DEAT
+2 DATE 10 FEB 1965
+2 SOUR @S44@
+1 BURI
+2 PLAC Gavilan Hills Memorial Park, Gilroy, Santa Clara County, California, USA
+2 NOTE As "Alexia Mautino Mossi" (Find a Grave).
+2 SOUR @S44@
+1 NOTE Married Atilio Mossi Sr. on 19 Sep 1958 in San Francisco as "Alexia M.
+2 CONT Dennis" (S42), so probably married before, to a Mr. Dennis. Mautino is
+2 CONT her maiden name per Find a Grave, the same surname as Atilio's mother
+2 CONT Rosa; any relationship is unknown. She died five months before Atilio,
+2 CONT which is why his death notice names no wife.
+1 FAMS @F4@
+1 SOUR @S4@
+1 SOUR @S42@
+1 SOUR @S44@
+0 @I20@ INDI
+1 NAME Achille /Paladini/
+1 SEX M
+1 BIRT
+2 DATE 1843
+2 PLAC Ancona, Marche, Italy
+2 SOUR @S10@
+1 IMMI
+2 DATE 1865
+2 PLAC San Francisco, San Francisco County, California, USA
+2 NOTE Sources disagree: 1865 (Maritime Park blog, S11), 1866 (Examiner
+3 CONT obituary, search summary only), 1875 (1910 census, S50). He is in the
+3 CONT San Francisco directories from the 1875-1880 volumes on (S51).
+2 SOUR @S11@
+2 SOUR @S50@
+1 NATU
+2 NOTE Naturalized ("Na") by 1910 (S50).
+2 SOUR @S50@
+1 RESI
+2 DATE 1910
+2 PLAC San Francisco, San Francisco County, California, USA
+2 NOTE Owned his home, free of mortgage; with Catherine and their seven living
+3 CONT children (1910 census).
+2 SOUR @S50@
+1 DEAT
+2 DATE 27 NOV 1921
+2 PLAC San Francisco, San Francisco County, California, USA
+2 NOTE Age 78. Obituary in the San Francisco Chronicle, 28 Nov 1921, which
+3 CONT gives his birthplace as Ancona (indexed "Alcona") (S51).
+2 SOUR @S10@
+2 SOUR @S51@
+1 BURI
+2 PLAC Italian Cemetery, Colma, San Mateo County, California, USA
+2 SOUR @S51@
+1 OCCU Wholesale fish dealer; founder of A. Paladini, Inc.; known as the "Fish King"
+2 SOUR @S11@
+2 SOUR @S15@
+1 OCCU Merchant, fish market, an employer (1910 census)
+2 SOUR @S50@
+1 EDUC Little formal education
+2 SOUR @S11@
+1 SOUR @S16@
+1 NOTE Obituary: San Francisco Examiner, 28 Nov 1921, p. 3.
+2 CONT WIFE: Catherine Barbetta (S41). Age 67 in the 1910 census, with
+2 CONT Catherine and seven children.
+2 CONT BUSINESS (S11): A. Paladini, Inc. became the west coast's largest wholesale
+2 CONT seafood distributor. Headquarters always in San Francisco; branch offices
+2 CONT in Oakland and Los Angeles; processing plants in Eureka and Fort Bragg;
+2 CONT twelve receiving stations from Crescent City south to Mexico; a fleet of
+2 CONT six company fishing trawlers. He left the business to his sons (not named).
+2 CONT After that second generation died, the company was sold in 1974 to
+2 CONT outside investors and closed about four years later, aged 110.
+2 CONT In 1946 the firm had docks at Eureka and Fields Landing on Humboldt Bay
+2 CONT (Ferndale Enterprise, 25 Oct 1946, via S16).
+2 CONT UNVERIFIED (search summaries only): Find a Grave credits him with being
+2 CONT among the first to can tuna on the Pacific Coast; his Examiner obituary
+2 CONT reportedly gives his arrival as 1866, not 1865.
+2 CONT STORY OF THE FIRM (S11): the family story is that he caught two fish on
+2 CONT one hook and sold the spare to a passing miner. The Maritime Park holds a
+2 CONT 1927 GMC truck given by the Paladini family, a fish cart, labels, boxes
+2 CONT and an archival collection.
+2 CONT ADDRESSES (S53, city directories seen only through search summaries):
+2 CONT Paladini & May, 33-35 S.F. Market (1874-75); 515-517 Merchant St.
+2 CONT (1889-1897); 520 Merchant St. (1902-1909); 540 Clay St. (1913).
+2 CONT CONFIRMED: A. Paladini, Inc. was at 540 Clay St. in 1942 (his son
+2 CONT Alexander's draft card, S52). Home at 608 Filbert St. in 1909 (search
+2 CONT summary only).
+2 CONT NORTH COAST (S53): a 1966 Redwood Record article says the "Paladini Fish
+2 CONT Company" joined Western Fish Company in 1925 to form Northern California
+2 CONT Fisheries, which bought Shelter Cove; and that the Fort Bragg plant was
+2 CONT still run as the Paladini Fish Company in 1966. A North Coast history
+2 CONT has Paladini receiving salmon at Noyo from 1913 (search summary only).
+2 CONT UNVERIFIED (Find a Grave biography, search summaries only): lost
+2 CONT everything but his clothes in the 1906 fire; later bought the Clay St.
+2 CONT land where he had rented his first fish stand; held a near monopoly
+2 CONT that newspapers called a "fish trust", with a rival, Joseph Catania,
+2 CONT reportedly threatened for undercutting prices; among the first on the
+2 CONT Pacific Coast to can tuna, smoke fish and use cold storage.
+2 CONT OTHER FISHERMEN: Giuseppe Alioto worked for Paladini before starting his
+2 CONT own business in 1908 (Alioto family history site, S53).
+2 CONT NOT HIM: an Achille Paladini married to Teresa Gonnella, in Sonoma
+2 CONT County records from 1899, is a different man.
+2 CONT PARENTS: not found.
+1 FAMS @F6@
+1 SOUR @S10@
+1 SOUR @S11@
+1 SOUR @S50@
+1 SOUR @S51@
+1 SOUR @S53@
+0 @I21@ INDI
+1 NAME Henrietta /Paladini/
+1 NAME Henrietta /Cavallero/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE 1886
+2 PLAC San Francisco, San Francisco County, California, USA
+1 DEAT
+2 DATE 17 JUN 1973
+2 SOUR @S7@
+1 NOTE Wife of Romeo Cavallero; mother of the late Achille Sharp Paladini.
+1 FAMC @F6@
+1 SOUR @S7@
+1 SOUR @S10@
+0 @I22@ INDI
+1 NAME Alexander /Paladini/
+1 NAME Alessandro /Paladini/
+1 SEX M
+1 BIRT
+2 DATE 17 MAR 1888
+2 PLAC San Francisco, California, USA
+2 SOUR @S52@
+1 DEAT
+2 DATE NOV 1964
+2 PLAC California, USA
+2 SOUR @S52@
+1 OCCU Merchant, fish market, an employer (1910 census, as Alessandro, 22)
+2 SOUR @S50@
+1 OCCU A. Paladini, Inc., 540 Clay St., San Francisco (1942 draft card)
+2 SOUR @S52@
+1 RESI
+2 DATE 1942
+2 ADDR 349 Avila Street, San Francisco, California, USA
+2 SOUR @S52@
+1 NOTE Married Tessie (Theresa) Josephine Oliva on 26 Aug 1918 in Stanislaus
+2 CONT County; a daughter, Lucille (1940 census) (S52).
+2 CONT UNCERTAIN (search summary only): his daughter Lucille's obituary is
+2 CONT said to state that he ran the company.
+1 SOUR @S52@
+1 FAMC @F6@
+1 SOUR @S10@
+1 SOUR @S7@
+0 @I23@ INDI
+1 NAME Attilio /Paladini/
+1 SEX M
+1 BIRT
+2 DATE 1889
+1 DEAT
+2 DATE 1981
+1 OCCU Merchant, fish market, an employer (1910 census, age 20)
+2 SOUR @S50@
+1 NOTE A photo on the Alioto family history site is captioned "Arttilio
+2 CONT Paladini, son of Achille Paladini, founder of the A. Paladini Fish
+2 CONT Compay" (S53).
+1 SOUR @S50@
+1 SOUR @S53@
+1 FAMC @F6@
+1 SOUR @S10@
+1 SOUR @S7@
+0 @I24@ INDI
+1 NAME Hugo /Paladini/
+1 NAME Ugo /Paladini/
+1 SEX M
+1 BIRT
+2 DATE 1892
+1 DEAT
+2 DATE 1966
+1 OCCU Merchant, fish market, an employer (1910 census, as Ugo, 17)
+2 SOUR @S50@
+1 NOTE Wife Palmyra; daughter Palmyra "Tinky" Paladini Woods Honan
+2 CONT (5 Oct 1924 - 7 Aug 2023).
+1 FAMC @F6@
+1 SOUR @S10@
+1 SOUR @S7@
+0 @I25@ INDI
+1 NAME Walter /Paladini/
+1 SEX M
+1 BIRT
+2 DATE 1894
+1 DEAT
+2 DATE 1967
+1 FAMC @F6@
+1 SOUR @S10@
+1 SOUR @S7@
+0 @I26@ INDI
+1 NAME Yolanda /Paladini/
+1 NAME Yolanda /Agostini/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE 1903
+1 DEAT
+2 DATE 1990
+1 FAMC @F6@
+1 SOUR @S10@
+1 SOUR @S7@
+0 @I27@ INDI
+1 NAME James /Paver/
+2 GIVN James
+2 SURN Paver
+2 NICK Jim
+1 SEX M
+1 NOTE Living. Husband of Kathleen (Kathy) Mossi. Name taken from the note on
+2 CONT Kathleen's record; the obituary wording was not re-read (Legacy.com
+2 CONT refuses automated reads).
+1 FAMS @F10@
+1 SOUR @S1@
+1 SOUR @S2@
+0 @I28@ INDI
+1 NAME Rick /Davenport/
+2 GIVN Rick
+2 SURN Davenport
+1 SEX M
+1 NOTE Living. Husband of Patricia (Trish) Mossi. Name taken from the note on
+2 CONT Patricia's record; the obituary wording was not re-read.
+1 FAMS @F11@
+1 SOUR @S1@
+1 SOUR @S2@
+0 @I29@ INDI
+1 NAME Elizabeth //
+2 GIVN Elizabeth
+1 SEX F
+1 NOTE Living. Wife of Robert (Rob) Mossi. Maiden name not found. Name taken
+2 CONT from the note on Robert's record; the obituary wording was not re-read.
+1 FAMS @F12@
+1 SOUR @S1@
+1 SOUR @S2@
+0 @I30@ INDI
+1 NAME Natale /Lenci/
+1 SEX M
+1 BIRT
+2 DATE ABT 1870
+2 PLAC Italy
+2 NOTE Ages 40, 60, 70 and 80 in the 1910-1950 censuses.
+2 SOUR @S22@
+2 SOUR @S27@
+1 OCCU Baker, wholesale bakery (1940 census)
+2 SOUR @S27@
+1 RESI
+2 DATE 1940
+2 ADDR 278 Avila Street, San Francisco, California, USA
+2 SOUR @S27@
+1 NOTE Father of Olga. In the 1910 and 1930 censuses as head of his own
+2 CONT household in San Francisco ("Matale" in the 1910 index); living with
+2 CONT Olga and Peter in 1940 and 1950.
+2 CONT Polk's San Francisco directories (S26, search summaries only) list
+2 CONT "Natale (Josephine) Lenci," baker, at 3137 Scott (1934) and 278 Avila
+2 CONT (1935, 1940, 1944), which agrees with the 1940 census.
+1 FAMS @F13@
+1 SOUR @S22@
+1 SOUR @S26@
+1 SOUR @S27@
+0 @I31@ INDI
+1 NAME Josephine /Picetti/
+2 GIVN Josephine
+2 SURN Picetti
+1 NAME Giuseppina /Lenci/
+2 TYPE married
+1 NAME Josephine /Lenci/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE ABT 1882
+2 PLAC Italy
+2 NOTE Ages 28, 49, 58 and 65 in the 1910-1950 censuses, which point to
+3 CONT about 1881-1885.
+2 SOUR @S22@
+2 SOUR @S27@
+1 NOTE Mother of Olga. Maiden name Picetti from Olga's death index and
+2 CONT funeral home records (S25). "Giuseppina" in the 1930 census. Living with
+2 CONT Olga and Peter in 1940 and 1950.
+1 FAMS @F13@
+1 SOUR @S22@
+1 SOUR @S25@
+1 SOUR @S27@
+0 @I32@ INDI
+1 NAME Lena /Lenci/
+1 SEX F
+1 BIRT
+2 DATE ABT 1910
+2 PLAC California, USA
+2 NOTE Age 0 (under one) in the 1910 census.
+2 SOUR @S27@
+1 NOTE Olga's sister. Seen only in the 1910 census; not in the 1930 household.
+1 FAMC @F13@
+1 SOUR @S27@
+0 @I33@ INDI
+1 NAME Antonio Giovanni Benedetto /Giovanzana/
+2 GIVN Antonio Giovanni Benedetto
+2 SURN Giovanzana
+1 NAME Anthony /Giovanzana/
+1 SEX M
+1 BIRT
+2 DATE 30 MAR 1879
+2 PLAC Torre de' Busi, Bergamo, Lombardy, Italy
+2 NOTE Bergamo civil birth record no. 11 (S30). Very likely him: same date as
+3 CONT his California death record and the same town as Peter's birth. The
+3 CONT Social Security index and his draft cards give 29 Mar 1879.
+2 SOUR @S30@
+2 SOUR @S32@
+1 RESI
+2 DATE 1917
+2 PLAC California, USA
+2 NOTE World War I draft registration, citizen of Italy; indexed both as
+3 CONT Indian Gulch, Mariposa County, and as Santa Cruz County.
+2 SOUR @S35@
+1 RESI
+2 DATE 1942
+2 PLAC San Francisco, San Francisco County, California, USA
+2 NOTE World War II draft registration ("old man's draft").
+2 SOUR @S35@
+1 DEAT
+2 DATE 16 MAR 1973
+2 PLAC San Francisco, San Francisco County, California, USA
+2 SOUR @S32@
+2 SOUR @S31@
+1 NOTE Obituary in the San Francisco Chronicle, 18 Mar 1973 (S31): husband of
+2 CONT Matilde; father of Peter, John, Mario, Concetta Devencenzi, Leonore Dei
+2 CONT Rossi and Mrs. Lee Savasta. In San Francisco in the 1950 census.
+1 FAMS @F14@
+1 FAMC @F15@
+1 SOUR @S30@
+1 SOUR @S31@
+1 SOUR @S32@
+1 SOUR @S35@
+0 @I34@ INDI
+1 NAME Matilde /Carminati/
+2 GIVN Matilde
+2 SURN Carminati
+1 NAME Matilda /Carminati/
+1 NAME Matilde /Giovanzana/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE 20 FEB 1882
+2 PLAC Italy
+2 SOUR @S32@
+1 DEAT
+2 DATE 22 OCT 1978
+2 PLAC San Francisco, San Francisco County, California, USA
+2 SOUR @S32@
+2 SOUR @S31@
+1 NOTE Maiden name Carminati from her son Peter's 1930 marriage record (S28).
+2 CONT Obituary in the San Francisco Chronicle, 24 Oct 1978 (S31), naming her
+2 CONT children Peter, John, Mario, Concetta Devincenzi, Leonore Dei Rossi,
+2 CONT Mrs. Lee Savasta and Mary Vital. In San Francisco in the 1950 census.
+1 FAMS @F14@
+1 SOUR @S28@
+1 SOUR @S31@
+1 SOUR @S32@
+0 @I35@ INDI
+1 NAME Pietro /Giovanzana/
+1 SEX M
+1 NOTE Father of Antonio, on Antonio's 1879 birth record (S30).
+1 FAMS @F15@
+1 SOUR @S30@
+0 @I36@ INDI
+1 NAME Aurelia /Villa/
+1 SEX F
+1 NOTE Mother of Antonio, on Antonio's 1879 birth record (S30).
+1 FAMS @F15@
+1 SOUR @S30@
+0 @I37@ INDI
+1 NAME John Ludwig /Giovanzana/
+1 SEX M
+1 BIRT
+2 DATE ABT 1916
+2 SOUR @S34@
+1 DEAT
+2 DATE 14 APR 2009
+2 PLAC San Mateo County, California, USA
+2 SOUR @S32@
+1 BURI
+2 PLAC Palo Alto, California, USA
+2 SOUR @S34@
+1 NOTE Obituary 2009 (S34) names his parents Antonio and Matilde and his
+2 CONT sisters Mrs. Leonore Dei Rossi and Mrs. Lee Savasta.
+1 FAMC @F14@
+1 SOUR @S31@
+1 SOUR @S34@
+0 @I38@ INDI
+1 NAME Mario A. /Giovanzana/
+1 SEX M
+1 BIRT
+2 DATE 18 FEB 1920
+2 SOUR @S32@
+1 DEAT
+2 DATE 20 MAY 2001
+2 PLAC San Mateo, San Mateo County, California, USA
+2 SOUR @S32@
+1 NOTE Named in both parents' obituaries (S31). Identified with the Mario A.
+2 CONT Giovanzana in the Social Security index by name and place only.
+1 FAMC @F14@
+1 SOUR @S31@
+1 SOUR @S32@
+0 @I39@ INDI
+1 NAME Concetta /Giovanzana/
+1 NAME Concetta /Devencenzi/
+2 TYPE married
+1 SEX F
+1 NOTE Named in both parents' obituaries as Concetta Devencenzi (also
+2 CONT Devincenzi) (S31). Dates not found.
+1 FAMC @F14@
+1 SOUR @S31@
+0 @I40@ INDI
+1 NAME Leonore /Giovanzana/
+1 NAME Leonore /Dei Rossi/
+2 TYPE married
+1 SEX F
+1 NOTE Named in her parents' and brother John's obituaries as Leonore Dei
+2 CONT Rossi (indexed "Del Ross", "Del Rossi") (S31, S34). Dates not found.
+1 FAMC @F14@
+1 SOUR @S31@
+1 SOUR @S34@
+0 @I41@ INDI
+1 NAME Lee /Giovanzana/
+1 NAME Lee /Savasta/
+2 TYPE married
+1 SEX F
+1 NOTE "Mrs. Lee Savasta" in her brother John's obituary (S34); indexed as a son
+2 CONT in her parents' obituaries, which looks like an indexing error. Dates
+2 CONT not found.
+1 FAMC @F14@
+1 SOUR @S31@
+1 SOUR @S34@
+0 @I42@ INDI
+1 NAME Mary /Giovanzana/
+1 NAME Mary /Vital/
+2 TYPE married
+1 SEX F
+1 NOTE Named only in her mother's 1978 obituary, as Mary Vital (S31). Not in
+2 CONT her father's 1973 obituary. Dates not found.
+1 FAMC @F14@
+1 SOUR @S31@
+0 @I43@ INDI
+1 NAME Catherine /Barbetta/
+2 GIVN Catherine
+2 SURN Barbetta
+1 NAME Catherine /Paladini/
+2 TYPE married
+1 SEX F
+1 BIRT
+2 DATE ABT 1864
+2 PLAC San Francisco, California, USA
+2 NOTE Age in the 1910 census; born in San Francisco per her obituary.
+2 SOUR @S41@
+1 DEAT
+2 DATE 2 MAY 1922
+2 PLAC San Francisco, San Francisco County, California, USA
+2 SOUR @S41@
+1 NOTE Wife of Achille Paladini. Her obituary (6 May 1922) names her children
+2 CONT Attilio, "Erstha" (Ercelia), Hugo, Walter, Yolanda, Alexander and
+2 CONT Henrietta, and her brothers John and Vincent Barbetta and a sister, Mrs.
+2 CONT Madeline (surname cut off in the index). Named as the mother in San
+2 CONT Francisco records for Hugo and Attilio, and in Yolanda's Social Security
+2 CONT file; "Barbata" in Ercelia's death index.
+2 CONT UNCERTAIN: a second obituary is indexed for "Mrs Catherine Paladini,"
+2 CONT wife of Achilles Paladini, dated 23 Dec 1921 (death 22 Dec 1921). It
+2 CONT may be a misdated index entry; not resolved.
+1 FAMS @F6@
+1 SOUR @S41@
+0 @I44@ INDI
+1 NAME John J. /McGuire/
+1 SEX M
+1 BIRT
+2 DATE ABT 1896
+2 NOTE Age 82 at death.
+2 SOUR @S40@
+1 DEAT
+2 DATE 8 NOV 1978
+2 PLAC San Francisco, San Francisco County, California, USA
+2 SOUR @S40@
+1 NOTE Second husband of Ercelia Paladini. Son of Thomas McGuire and Rose
+2 CONT Gregory (funeral home record). Obituary in the San Francisco Chronicle,
+2 CONT 10 Nov 1978, naming his wife Ercelia, her children Atilio Mossi, Clara
+2 CONT Morrissey and Rev. John Mossi, and Marge McGuire and Nancy Shathan
+2 CONT (relationships not shown in the index).
+1 FAMS @F16@
+1 SOUR @S40@
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 CHIL @I3@
+1 CHIL @I4@
+1 CHIL @I5@
+1 MARR
+2 DATE 2 FEB 1957
+2 PLAC San Francisco, San Francisco County, California, USA
+2 NOTE As Atilio A. Mossi and Leanna M. Giovanzana (S42).
+2 SOUR @S42@
+1 SOUR @S1@
+1 SOUR @S42@
+0 @F2@ FAM
+1 HUSB @I6@
+1 WIFE @I7@
+1 CHIL @I1@
+1 CHIL @I8@
+1 CHIL @I10@
+1 NOTE All three children confirmed as Atilio Sr.'s (1965 death notice).
+2 CONT Ercelia confirmed as mother of Atilio and Clara by their birth indexes
+2 CONT (S38), and all three children were in the household in 1950 (S37).
+2 CONT Marriage date not found: between 1930, when Atilio was single at home
+2 CONT in Gilroy (S43), and 1934. Still together in 1950;
+2 CONT the marriage had ended by the time Ercelia married John J. McGuire, and
+2 CONT before 1958 if the Find a Grave date for Atilio's marriage to Alexia
+2 CONT Mautino is right.
+1 SOUR @S12@
+1 SOUR @S6@
+1 SOUR @S3@
+1 SOUR @S37@
+1 SOUR @S38@
+0 @F3@ FAM
+1 HUSB @I11@
+1 WIFE @I12@
+1 CHIL @I2@
+1 CHIL @I13@
+1 MARR
+2 DATE 3 AUG 1930
+2 PLAC San Francisco, San Francisco County, California, USA
+2 NOTE Both aged 24.
+2 SOUR @S28@
+1 SOUR @S1@
+1 SOUR @S2@
+0 @F4@ FAM
+1 HUSB @I6@
+1 WIFE @I19@
+1 MARR
+2 DATE 19 SEP 1958
+2 PLAC San Francisco, San Francisco County, California, USA
+2 NOTE As Atilio Mossi and Alexia M. Dennis (S42).
+2 SOUR @S4@
+2 SOUR @S42@
+1 NOTE Ended with Alexia's death on 10 Feb 1965.
+1 SOUR @S42@
+0 @F5@ FAM
+1 HUSB @I14@
+1 WIFE @I15@
+1 CHIL @I6@
+1 CHIL @I16@
+1 MARR
+2 DATE 15 JAN 1899
+2 PLAC Santa Clara County, California, USA
+2 NOTE County marriage record: John Mossi 26, "Rosie Mantino" 16 (S47). The
+3 CONT 1922 county history gives January 1898, Gilroy; the 1900 census says
+3 CONT married one year, which fits 1899.
+2 SOUR @S47@
+2 SOUR @S5@
+0 @F6@ FAM
+1 HUSB @I20@
+1 WIFE @I43@
+1 CHIL @I21@
+1 CHIL @I22@
+1 CHIL @I23@
+1 CHIL @I24@
+1 CHIL @I25@
+1 CHIL @I7@
+1 CHIL @I26@
+1 MARR
+2 DATE ABT 1882
+2 NOTE Married 28 years in the 1910 census; Catherine had had eight
+3 CONT children, seven then living (S50).
+2 SOUR @S50@
+1 NOTE Birth order from the 1910 census ages: Henrietta 24, Alexander 22,
+2 CONT Attilio 20, Hugo 17, Walter 16, Ercelia ("Erfilia") 10, Yolanda 8 (S41).
+2 CONT In 1910 the three eldest sons were already merchants in the fish
+2 CONT market with their father (S50).
+1 SOUR @S7@
+1 SOUR @S10@
+0 @F7@ FAM
+1 HUSB @I9@
+1 WIFE @I8@
+1 MARR
+2 DATE 9 AUG 1958
+2 PLAC St. Vincent de Paul Church, San Francisco, California, USA
+2 NOTE Date and church as planned in the April 1958 engagement notice;
+3 CONT year confirmed by Philip's obituary.
+2 SOUR @S8@
+2 SOUR @S6@
+0 @F8@ FAM
+1 HUSB @I17@
+1 WIFE @I45@
+1 CHIL @I14@
+1 CHIL @I46@
+1 SOUR @S5@
+1 SOUR @S45@
+0 @F9@ FAM
+1 HUSB @I18@
+1 WIFE @I47@
+1 CHIL @I15@
+1 NOTE Maria Hilda as wife and mother is UNCERTAIN; see her note.
+1 SOUR @S5@
+1 SOUR @S49@
+0 @F10@ FAM
+1 HUSB @I27@
+1 WIFE @I3@
+1 NOTE Marriage date and place not found.
+1 SOUR @S1@
+0 @F11@ FAM
+1 HUSB @I28@
+1 WIFE @I4@
+1 NOTE Marriage date and place not found.
+1 SOUR @S1@
+0 @F12@ FAM
+1 HUSB @I5@
+1 WIFE @I29@
+1 NOTE Marriage date and place not found.
+1 SOUR @S1@
+0 @F13@ FAM
+1 HUSB @I30@
+1 WIFE @I31@
+1 CHIL @I12@
+1 CHIL @I32@
+1 SOUR @S22@
+1 SOUR @S27@
+0 @F14@ FAM
+1 HUSB @I33@
+1 WIFE @I34@
+1 CHIL @I11@
+1 CHIL @I37@
+1 CHIL @I38@
+1 CHIL @I39@
+1 CHIL @I40@
+1 CHIL @I41@
+1 CHIL @I42@
+1 NOTE Children as named in the parents' obituaries; birth order not known.
+1 SOUR @S28@
+1 SOUR @S31@
+0 @F15@ FAM
+1 HUSB @I35@
+1 WIFE @I36@
+1 CHIL @I33@
+1 SOUR @S30@
+0 @F16@ FAM
+1 HUSB @I44@
+1 WIFE @I7@
+1 NOTE Marriage date not found; after April 1958, when she was still "Mrs.
+2 CONT Ercelia Paladini Mossi", and before 1973.
+1 SOUR @S40@
+0 @S1@ SOUR
+1 TITL Leanna Mossi obituary, San Francisco Chronicle, 2021
+1 PUBL Legacy.com
+1 NOTE https://www.legacy.com/us/obituaries/sfgate/name/leanna-mossi-obituary?id=13736654
+0 @S2@ SOUR
+1 TITL Peter Giovanzana obituary, San Francisco Chronicle, March 2008
+1 PUBL Legacy.com
+1 NOTE https://www.legacy.com/us/obituaries/sfgate/name/peter-giovanzana-obituary?id=23973437
+0 @S3@ SOUR
+1 TITL Clara Mossi Morrissey obituary, San Francisco Chronicle, 22 Nov 2019
+1 PUBL Legacy.com; Duggan's Serra Mortuary via Tribute Archive
+1 NOTE https://www.legacy.com/us/obituaries/sfgate/name/clara-morrissey-obituary?id=2018684
+2 CONT https://www.tributearchive.com/obituaries/8941388/Clara-C-Morrissey
+0 @S4@ SOUR
+1 TITL Find a Grave memorial 88910164, Atilio Mossi Sr. (1905-1965)
+1 NOTE https://www.findagrave.com/memorial/88910164/atilio-mossi
+2 CONT Seen through search-result extracts only; page not read in full.
+0 @S5@ SOUR
+1 TITL History of Santa Clara County, California, with Biographical Sketches (1922), sketch of John Mossi
+1 AUTH Eugene T. Sawyer
+1 NOTE https://ldsgenealogy.com/CA/books/History-of-Santa-Clara-County-California-with-biographical-sketches-of-the-leading-men-and-women-of-the-county-who-have-been-identified-with-its-growth-and-development-from-the-early-days-to-the-present-part-168.htm
+2 CONT Author and year supplied from general knowledge; verify.
+0 @S6@ SOUR
+1 TITL "Morrissey-Mossi Betrothal Told At Party," San Francisco Examiner, 28 Apr 1958, p. 51
+1 NOTE https://www.newspapers.com/article/the-san-francisco-examiner-morrissey-mos/34242617/
+2 CONT Seen through search-result extract only.
+0 @S7@ SOUR
+1 TITL Death notice of Henrietta (Paladini) Cavallero, San Francisco Examiner, June 1973, p. 56
+1 NOTE https://www.newspapers.com/newspage/460271268/
+2 CONT Seen through search-result extract only.
+0 @S8@ SOUR
+1 TITL Philip Morrissey, MD obituary, San Francisco Chronicle, 2024
+1 PUBL Legacy.com
+1 NOTE https://www.legacy.com/us/obituaries/sfgate/name/philip-morrissey-obituary?id=56561548
+0 @S9@ SOUR
+1 TITL Genesis: The St. Ignatius College Preparatory Magazine, Winter 2025
+1 NOTE Lists "Mr. Atilio Mossi '52."
+2 CONT https://resources.finalsite.net/images/v1764085707/siprep/eomphx3w4eigybvjxryb/2025-02winter.pdf
+0 @S10@ SOUR
+1 TITL Find a Grave memorial 13644266, Achille Paladini (1843-1921)
+1 NOTE https://www.findagrave.com/memorial/13644266/achille-paladini
+2 CONT Seen through search-result extracts only.
+0 @S11@ SOUR
+1 TITL "Hooked on the American Dream: a Fish Story," Full Fathom Five blog, San Francisco Maritime NHP, 3 Jun 2014
+1 AUTH Diane Cooper
+1 NOTE http://fullfathomcollections.blogspot.com/2014/06/hooked-on-american-dream-fish-story.html
+0 @S12@ SOUR
+1 TITL Death notice of Atilio Mossi, San Francisco Examiner, 10 Jul 1965, p. 43
+1 NOTE https://www.newspapers.com/newspage/458262999/
+2 CONT Seen through search-result OCR extract only.
+0 @S13@ SOUR
+1 TITL "Celebrating Our Jubilarians," Jesuits West, 2022
+1 NOTE https://www.jesuitswest.org/stories/celebrating-our-jubilarians/
+0 @S14@ SOUR
+1 TITL "Take a Hike with Mike Monroe" columns on Hecker Pass and Solis Winery history, Morgan Hill Life, Aug and Oct 2018
+1 AUTH Mike Monroe
+1 NOTE https://morganhilllife.com/2018/10/18/take-a-hike-with-mike-monroe-learn-about-the-history-of-hecker-pass-winery-on-saturday-stroll
+2 CONT https://morganhilllife.com/2018/08/24/take-a-hike-with-mike-monroe-learn-about-the-regions-viticulture-history-with-talk-at-solis-winery
+2 CONT Seen through search-result summaries only; both pages returned 404 in
+2 CONT Dec 2026. Try the Wayback Machine or the Gilroy Museum.
+0 @S15@ SOUR
+1 TITL "Fishermans Wharf," Jacob Barlow blog, 25 Feb 2017
+1 AUTH Jacob Barlow
+1 NOTE https://jacobbarlow.com/2017/02/25/fishermans-wharf/
+0 @S16@ SOUR
+1 TITL Humboldt Bay salmon season report, Ferndale Enterprise, 25 Oct 1946, via KRIS Humboldt Bay historical articles
+1 NOTE http://www.krisweb.com/krishumboldtbay/krisdb/html/krisweb/humbay_historic/eelfish4_a.htm
+0 @S17@ SOUR
+1 TITL The Ignatian, St. Ignatius High School yearbook, San Francisco, 1952
+1 PUBL e-Yearbook.com (OCR text)
+1 NOTE https://www.e-yearbook.com/yearbooks/St_Ignatius_College_Preparatory_Ignatian_Yearbook/1952/Page_1.html
+2 CONT Senior entries on pages 25-26. OCR text is garbled in places.
+0 @S18@ SOUR
+1 TITL The Don, University of San Francisco yearbook, 1953-1958
+1 PUBL e-Yearbook.com (OCR text)
+1 NOTE https://www.e-yearbook.com/yearbooks/University_San_Francisco_USF_Don_Yearbook/1956/Page_1.html
+2 CONT Same address with another year for the other volumes. For Atilio Mossi
+2 CONT the whole text of 1953-1958 was searched; for Philip Morrissey only
+2 CONT part of each volume was read.
+0 @S19@ SOUR
+1 TITL "Fr. John Mossi, SJ, to Be Honored by Ignatians West," Jesuits West press release, 1 Nov 2019
+1 NOTE https://www.jesuitswest.org/press-release/fr-john-mossi-sj-to-be-honored-by-ignatians-west/
+0 @S20@ SOUR
+1 TITL The Redwood, Santa Clara University yearbook, 1953-1958
+1 PUBL Internet Archive (OCR text); also Santa Clara Scholar Commons
+1 NOTE https://archive.org/details/redwood1956unse
+2 CONT Items redwood1953unse to redwood1958unse; Scholar Commons
+2 CONT https://scholarcommons.scu.edu/redwood/
+0 @S21@ SOUR
+1 TITL Medi-Cal, University of California School of Medicine yearbook, 1957-1959
+1 PUBL HathiTrust (full-text search snippets only)
+1 NOTE 1959: https://babel.hathitrust.org/cgi/pt?id=uc1.31378007871240 (p. 32 senior
+2 CONT list: "Philip Morrissey, M.D. San Francisco, Calif. Nu Sigma Nu"; p. 60
+2 CONT class photo; p. 110 fraternity seniors)
+2 CONT 1958: https://babel.hathitrust.org/cgi/pt?id=uc1.31378007871232 (pp. 74, 149)
+2 CONT 1957: https://babel.hathitrust.org/cgi/pt?id=uc1.31378007871224 (p. 51)
+2 CONT No hits in 1960 or 1961. Page images not viewed.
+0 @S22@ SOUR
+1 TITL United States Census, 1950, San Francisco, California, ED 38-466, p. 16, lines 11-12 (household of Peter Giovanzana)
+1 PUBL FamilySearch (index and image)
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:6XGQ-82MR
+2 CONT Read Dec 2026: Peter 44 (Italy, proprietor, retail furniture store),
+2 CONT Olga 44 (Calif., bookkeeper), Leanna 14, Sandra 9, Natale Lenci 80 and
+2 CONT Josephine Lenci 65 (Italy), Olga's parents. The image (image 17 of 43)
+2 CONT shows house number 3115, with the street written as Gough on image 16.
+0 @S23@ SOUR
+1 TITL Blue and Gold, University of California yearbook, 1954 and 1955, Kappa Alpha Theta pages
+1 PUBL e-Yearbook.com (OCR text)
+1 NOTE https://www.e-yearbook.com/yearbooks/University_California_Blue_Gold_Yearbook/1954/Page_1.html
+2 CONT 1954 index: "Giovanzana, Leanna 333"; Theta sophomores. 1955: Theta
+2 CONT juniors, "Leanne Giovanzana". Same address with 1955. 1956-1958 read in
+2 CONT full; 1957 and 1958 have no match.
+0 @S24@ SOUR
+1 TITL San Francisco city directory, 1982, p. 550
+1 PUBL San Francisco Genealogy library
+1 NOTE https://www.library.sfgenealogy.org/directory/san-francisco-county-directory/1982/1982_550.pdf
+2 CONT Seen through a search-result summary only.
+0 @S25@ SOUR
+1 TITL Olga Lenci Giovanzana: California Death Index, 1940-1997, and California, San Francisco Area Funeral Home Records, 1835-1981
+1 PUBL FamilySearch (index; read signed in, Dec 2026)
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:VGP4-R2D (death index)
+2 CONT Both give birth 22 Dec 1905 (death index) or 1905, California; death
+2 CONT 12 Oct 1987, San Francisco, age 81; father Lenci (Natale), mother
+2 CONT Picetti (Josephine). Funeral home record names spouse Peter P
+2 CONT Giovanzana. Two further funeral home entries ("Olga J") not read.
+0 @S26@ SOUR
+1 TITL Polk's Crocker-Langley San Francisco City Directory, 1934-1944
+1 NOTE https://ldsgenealogy.com/CA/books/Polks-Crocker-Langley-San-Francisco-city-directory-1940-part-313.htm
+2 CONT Seen through search-result summaries only.
+0 @S27@ SOUR
+1 TITL United States Censuses of 1910, 1930 and 1940, San Francisco: Lenci and Giovanzana households
+1 PUBL FamilySearch (index; 1940 image read)
+1 NOTE 1940: https://www.familysearch.org/ark:/61903/1:1:K9DQ-LGL , ED 38-474,
+2 CONT sheet 62B, lines 55-59 (image 181 of 757): 278 Avila, owned, $9,000;
+2 CONT Peter 33, Olga J 34, Leanna M 4, Natale Lenci 70 (baker, wholesale
+2 CONT bakery), Josephine 58; same house in 1935.
+2 CONT 1930 index: Olga 24, single, with Natale 60 and Giuseppina 49.
+2 CONT 1910 index: "Matale" 40, Josephine 28, Olga 4, Lena 0.
+0 @S28@ SOUR
+1 TITL Marriage of Peter Giovanzana and Olga Lenci, 3 Aug 1930, San Francisco (California, San Francisco County Records, 1824-1997)
+1 PUBL FamilySearch (index)
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:QL4T-L1ND
+2 CONT Peter 24, parents Antonio and Matilda Carminati; Olga Lenci 24, parents
+2 CONT Natale Lenci and "Giuseppina Parccetti".
+0 @S29@ SOUR
+1 TITL Peter Giovanzana: California Naturalization Records, 1883-1991, and World War II Draft Registration Card, 16 Oct 1940
+1 PUBL FamilySearch (index)
+1 NOTE Draft card: https://www.familysearch.org/ark:/61903/1:1:QGFM-PP18
+2 CONT (born 27 May 1906, Tore De Buzzi, Italy; employer Columbia Furniture
+2 CONT Co.; relative Olga Jean Giovanzana). Naturalization:
+2 CONT https://www.familysearch.org/ark:/61903/1:1:6R6V-VZ8J (25 Jan 1929),
+2 CONT https://www.familysearch.org/ark:/61903/1:1:6R6V-829R (25 Aug 1933),
+2 CONT https://www.familysearch.org/ark:/61903/1:1:6R6V-829Y (4 Dec 1933).
+0 @S30@ SOUR
+1 TITL Birth of Antonio Giovanni Benedetto Giovanzana, 30 Mar 1879, Torre de' Busi, certificate 11 (Italia, Bergamo, Stato Civile, 1866-1903)
+1 PUBL FamilySearch (index)
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:Q2M9-NZMC
+2 CONT Parents Pietro Giovanzana and Aurelia Villa.
+0 @S31@ SOUR
+1 TITL Obituaries of Antonio Giovanzana (18 Mar 1973) and Matilde Giovanzana (24 Oct 1978), San Francisco Chronicle
+1 PUBL FamilySearch index of GenealogyBank obituaries
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:Q59F-MKYG (Antonio)
+2 CONT https://www.familysearch.org/ark:/61903/1:1:Q592-RX1G (Matilde)
+2 CONT Index only; the obituary text was not read.
+0 @S32@ SOUR
+1 TITL Death indexes: California Death Index, 1940-1997, and Social Security Death Index (Antonio, Matilde, Peter, John, Mario Giovanzana)
+1 PUBL FamilySearch
+1 NOTE Antonio https://www.familysearch.org/ark:/61903/1:1:VPHV-CKK
+2 CONT Matilde https://www.familysearch.org/ark:/61903/1:1:VPNT-FDY
+2 CONT Peter Paul (SSDI) https://www.familysearch.org/ark:/61903/1:1:JGLM-L2Q
+0 @S33@ SOUR
+1 TITL California, San Mateo County, Colma, Italian Cemetery Records, 1899-2011 (Peter Paul and Olga Giovanzana); Find a Grave index
+1 PUBL FamilySearch
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:ZQ3G-Z5PZ (Peter)
+2 CONT https://www.familysearch.org/ark:/61903/1:1:ZQ3G-Z52M (Olga)
+0 @S34@ SOUR
+1 TITL John L. Giovanzana obituary, April 2009 (United States, GenealogyBank Obituaries, 1980-2015)
+1 PUBL FamilySearch (index)
+1 NOTE Parents Antonio and Matilde; sisters Mrs. Leonore Dei Rossi and Mrs.
+2 CONT Lee Savasta; burial Palo Alto.
+0 @S35@ SOUR
+1 TITL Antonio Giovanzana: World War I Draft Registration Card (1917-1918) and World War II Draft Registration (1942)
+1 PUBL FamilySearch (index)
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:KZKW-CWT (WWI)
+2 CONT https://www.familysearch.org/ark:/61903/1:1:V48V-5DF (WWII)
+0 @S36@ SOUR
+1 TITL Ercelia Paladini McGuire: California Death Index, 1940-1997; Social Security Death Index; Find a Grave index
+1 PUBL FamilySearch (index; read Dec 2026)
+1 NOTE Born 24 Aug 1899, California; died 21 May 1986, San Francisco; parents
+2 CONT Paladini and Barbata (death index). Burial Holy Cross Catholic Cemetery,
+2 CONT Colma, as "Ercelia P Paladini McGuire" (Find a Grave index).
+0 @S37@ SOUR
+1 TITL United States Census, 1950, San Francisco, ED 38-440, p. 71, lines 8-13 (household of Atilio Mossi)
+1 PUBL FamilySearch (index and image)
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:6XL1-6PPL
+2 CONT Image 18 of 31: house number 619, street "Marina" in the margin; Otilis
+2 CONT (Atilio) 44, proprietor, farm; Erceila 44; Atilio 15; Clara 14; John 5;
+2 CONT nephew George Suportina 23.
+0 @S38@ SOUR
+1 TITL California Birth Index, 1905-1995: Atilio Achille Mossi (1934) and Clara Cecile Mossi (17 Feb 1936)
+1 PUBL FamilySearch (index)
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:VLNJ-4DZ (Atilio)
+2 CONT Both born in San Francisco; mother's maiden name Paladini.
+0 @S39@ SOUR
+1 TITL Atilio Mossi, World War II Draft Registration Card, 16 Oct 1940, San Francisco
+1 PUBL FamilySearch (index)
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:QGF9-WZGQ
+2 CONT Born 20 May 1905, Gilroy; employer "Self, Farmer"; contact Ercelia Mossi.
+0 @S40@ SOUR
+1 TITL John J. McGuire: San Francisco Area Funeral Home Records (death 8 Nov 1978) and obituary, San Francisco Chronicle, 10 Nov 1978
+1 PUBL FamilySearch (index of funeral home records and GenealogyBank obituaries)
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:6T8B-96MW
+2 CONT Age 82; parents Thomas McGuire and Rose Gregory; wife Ercelia Paladini
+2 CONT McGuire; obituary lists Atilio Mossi, Clara Morrissey, Rev. John Mossi.
+2 CONT Index only; the obituary text was not read.
+0 @S41@ SOUR
+1 TITL Catherine (Barbetta) Paladini: obituary 6 May 1922; US Census 1910; San Francisco County Records; Social Security NUMIDENT (Yolanda Paladini Agostini)
+1 PUBL FamilySearch (index)
+1 NOTE 1910 census: https://www.familysearch.org/ark:/61903/1:1:MVGF-VTB
+2 CONT (Caterine 46, b. California; Achille 67; Henriette 24, Alessandro 22,
+2 CONT Attilio 20, Ugo 17, Walter 16, Erfilia 10, Yolanda 8). Obituary: died 2
+2 CONT May 1922, born San Francisco; children and Barbetta siblings named.
+2 CONT County records give Catherine Barbetta as mother of Hugo and Attilio.
+0 @S42@ SOUR
+1 TITL Marriages, California, San Francisco County Records, 1824-1997: Atilio A. Mossi and Leanna M. Giovanzana (2 Feb 1957); Atilio Mossi and Alexia M. Dennis (19 Sep 1958)
+1 PUBL FamilySearch (index)
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:QL4B-X1NR (1957)
+2 CONT https://www.familysearch.org/ark:/61903/1:1:QL41-PFZF (1958)
+0 @S43@ SOUR
+1 TITL United States Censuses of 1920 and 1930, Gilroy, Santa Clara County: Mossi household
+1 PUBL FamilySearch (index)
+1 NOTE 1920: https://www.familysearch.org/ark:/61903/1:1:MH4J-YMX (Gilroy
+2 CONT Township, Solis Precinct, ED 129, sheet 3A, line 5)
+2 CONT 1930: https://www.familysearch.org/ark:/61903/1:1:XCN1-SQW (sheet 3A,
+2 CONT line 45; also in the household Giacoma Berardo, 70, born Italy)
+0 @S44@ SOUR
+1 TITL Atilio Mossi obituary, 9 Jul 1965 (GenealogyBank index), and Alexia Mautino Mossi, Find a Grave index
+1 PUBL FamilySearch (index)
+1 NOTE Obituary: https://www.familysearch.org/ark:/61903/1:1:Q59F-9456 (index
+2 CONT only; text not read). Alexia: born 19 Dec 1914, died 10 Feb 1965,
+2 CONT buried Gavilan Hills Memorial Park, Gilroy.
+0 @S45@ SOUR
+1 TITL Orsola Mossi Danzi: United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007 (two entries)
+1 PUBL FamilySearch (index)
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:6K4X-8BS2 (born 10 Dec
+2 CONT 1877, "Stant Corena", Switzerland; parents Giovanni Mossi and Marie
+2 CONT Martignoni) https://www.familysearch.org/ark:/61903/1:1:6K48-N23X
+2 CONT (born 12 Oct 1877, Switzerland; died 15 Apr 1966, Washington, D.C.;
+2 CONT parents Giovanni Mossi and "Maria Martignovi")
+0 @S46@ SOUR
+1 TITL Switzerland, Ticino, Catholic Church Records, 1558-1986: burials at Giubiasco of Joannes Mossi (12 Oct 1921) and Alexander Mossi (26 Jan 1880)
+1 PUBL FamilySearch (index)
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:X4WM-9T91 (Joannes, age 81,
+2 CONT died 10 Oct 1921, father Jacobi). Alexander: born 1877, died 25 Jan
+2 CONT 1880, parents Joannis and Maria.
+0 @S47@ SOUR
+1 TITL John Mossi (1872-1946): California Death Index; US Census 1900; California County Marriages (Santa Clara, 15 Jan 1899)
+1 PUBL FamilySearch (index)
+1 NOTE Death index https://www.familysearch.org/ark:/61903/1:1:VPQ2-HLW (born
+2 CONT 18 Oct 1872; died 3 Aug 1946, Santa Clara County; parents Mossi and
+2 CONT Martignone). 1900 census https://www.familysearch.org/ark:/61903/1:1:M9GN-MJ7
+2 CONT (Burnett Township). Marriage https://www.familysearch.org/ark:/61903/1:1:K86L-4RJ
+0 @S48@ SOUR
+1 TITL Rosa Mossi (1883-1966): California Death Index; Social Security Death Index; Find a Grave index; US Censuses of 1900 and 1950
+1 PUBL FamilySearch (index)
+1 NOTE Death index https://www.familysearch.org/ark:/61903/1:1:VP4P-H8P
+2 CONT Find a Grave https://www.familysearch.org/ark:/61903/1:1:QVLW-KPC9
+2 CONT 1900 census https://www.familysearch.org/ark:/61903/1:1:M9GN-MJW (arrived
+2 CONT 1891) 1950 census https://www.familysearch.org/ark:/61903/1:1:6XG3-QKWD
+2 CONT (Gilroy, ED 43-59, p. 21, line 20)
+0 @S49@ SOUR
+1 TITL Mautino family of Gilroy: Find a Grave index (Frank, 1843-1915; Maria Hilda, 1853-1914); Gaudenzio Frank Mautino death record (Los Angeles, 1942) and NUMIDENT; Francesca Catherine Mautino NUMIDENT
+1 PUBL FamilySearch (index)
+1 NOTE Gaudenzio: https://www.familysearch.org/ark:/61903/1:1:QG5Z-MY74 and
+2 CONT https://www.familysearch.org/ark:/61903/1:1:6K44-C4LL (born 1 Jan 1875);
+2 CONT parents Frank Mautino and Maria Berolate in the search index. Francesca
+2 CONT Catherine: parents John and Margaret Mautino.
+0 @S50@ SOUR
+1 TITL United States Census, 1910, San Francisco Assembly District 45, sheet 3A: household of Achille Paladini
+1 PUBL FamilySearch (index and image, image 698 of 1,392)
+1 NOTE https://www.familysearch.org/ark:/61903/1:1:MVGF-VTY
+2 CONT Read from the image, Dec 2026: Achille 67, married 28 years, immigrated
+2 CONT 1875, naturalized, merchant, fish market, employer, owns home free;
+2 CONT Caterine 46, 8 children, 7 living; Henriette 24; Alessandro 22, Attilio
+2 CONT 20 and Ugo 17, each a merchant in the fish market and an employer;
+2 CONT Walter 16; Erfilia 10; Yolanda 8.
+0 @S51@ SOUR
+1 TITL Achille Paladini: obituary, San Francisco Chronicle, 28 Nov 1921; Find a Grave index; San Francisco city directories, 1875-1909
+1 PUBL FamilySearch (index)
+1 NOTE Obituary https://www.familysearch.org/ark:/61903/1:1:Q57M-9BC8 (age 78,
+2 CONT born Ancona, wife Catherine). Find a Grave https://www.familysearch.org/ark:/61903/1:1:QVVZ-6G23
+2 CONT (Italian Cemetery, Colma). Directory entries from the 1875-1880 volumes
+2 CONT to 1909; the index gives no addresses.
+0 @S52@ SOUR
+1 TITL Alexander Paladini: World War I and II draft registrations (1917-18, 1942); 1940 census; marriage, Stanislaus County, 26 Aug 1918; Social Security Death Index
+1 PUBL FamilySearch (index; 1942 card image read)
+1 NOTE 1942 card https://www.familysearch.org/ark:/61903/1:1:V486-14B (born 17
+2 CONT Mar 1888, San Francisco; 349 Avila St.; contact Teresa Paladini;
+2 CONT employer A. Paladini Inc., 540 Clay St.). 1940 census
+2 CONT https://www.familysearch.org/ark:/61903/1:1:K9DQ-6PD
+0 @S53@ SOUR
+1 TITL Web sources on A. Paladini, Inc. (searched Dec 2026)
+1 NOTE Redwood Record, 1966, quoted on https://www.bellanti.org/Bellanti%20html/notes.html
+2 CONT Alioto family history: https://sites.google.com/view/aliotofamilyhistory/fishermen-and-the-family
+2 CONT Search summaries only (pages not read): Find a Grave biography of
+2 CONT Achille Paladini (memorial 13644266); San Francisco directories
+2 CONT 1874-1913 on library.sfgenealogy.org; North Coast fisheries history,
+2 CONT https://escholarship.org/uc/item/0sv7f1p1
+2 CONT The Maritime Park's A. Paladini collection: ask its Historic Documents
+2 CONT department for the finding aid.
+0 TRLR
+</script>
+<script id="data" type="application/json" data-k>{"title":"Mossi family tree","sample":false,"people":[{"id":"I17","name":"Giovanni Mossi","born":"c. 1840","died":"","note":"Born in Canton Ticino, Switzerland.\n\nNAME: Ticino is Italian-speaking, so he was Giovanni; \"John\" in the 1922 county history, \"Joannes\" (Latin) in Ticino parish books, and probably \"Juan\" in Argentina. Not \"Johann\", the German form.\nWIFE: Maria (Marie) Martignoni. Named as Orsola's parents with him in her two Social Security files (S45); \"Martignone\" is the mother's maiden name in his son John's California death index (S47).\nCHILDREN: John (born 18 Oct 1872, Buenos Aires) and Orsola (born 1877, Carena, Switzerland). UNCERTAIN: an Alexander Mossi, born 1877, died 25 Jan 1880, buried at Giubiasco, son of \"Joannis\" and Maria (S46), may be another child, perhaps Orsola's twin.\nCANDIDATE FOR HIS DEATH (S46): Joannes Mossi, son of Jacobus (Giacomo), died 10 Oct 1921 aged 81 and buried at Giubiasco, Ticino, which is at the foot of the Valle Morobbia, where Carena lies. Age and place fit; the record names no wife or children, so not proven.\nARGENTINA: a Felipe Mossi and Teresa Martignone (or Martignoni) had children in Buenos Aires and Uruguay from about 1872 to 1890, possibly relatives. A Juan Mossi and Juana Pizo with children at Dolores, Buenos Aires (1864-1872) are a different couple: the wife's name does not match.","parent":null},{"id":"I45","name":"Maria Martignoni","born":"","died":"","note":"Wife of Giovanni Mossi; mother of John (1872) and Orsola (1877). The 1922 county history says she took John to Switzerland in 1876. Spelled Martignoni, Martignone and \"Martignovi\" in the indexes (S45, S47).","spouse":"I17"},{"id":"I14","name":"John Mossi","born":"1872","died":"1946","note":"Born in Buenos Aires, Argentina. Died in Santa Clara County, California, USA.\n\nWork: Vineyardist and rancher, Watsonville Road, near Gilroy\n\nTaken to Switzerland by his mother in 1876 and educated there. Bought 40 acres on Watsonville Road in 1910.\nPARENTS: Giovanni Mossi and Maria Martignoni; his death index gives his mother's maiden name as Martignone (S47). His sister Orsola was born in Carena, Ticino, in 1877 (S45). The 1900 census gives his arrival in the US as 1889.\nUNVERIFIED (S14, search summaries only): came to the Santa Clara Valley in 1892 and worked on two Morgan Hill-area ranches until 1899, then rented a vineyard. The family ran a vineyard and orchards on the Watsonville Road ranch from 1920 until the late 1960s, under the Solis Winery name. One column names him among the local growers who founded Solis Winery, which may not fit his 1892 arrival.","parent":"I17","otherParent":"I45"},{"id":"I15","name":"Rosa Mautino","born":"1883","died":"1966","note":"Born in Italy. Died in Santa Clara County, California, USA.\n\nFind a Grave spells the maiden name \"Mantino\", as does her 1899 marriage record; the 1922 county history gives \"Mautino,\" used here. Married John Mossi on 15 Jan 1899 at 16 (S47).\nPARENTS: Frank Mautino of Gilroy per the 1922 county history (S5). Probably the Frank Mautino (about 1843-1915) and Maria Hilda Mautino (1853-1914) buried at Gavilan Hills, Gilroy, where Rosa is buried (S49); no record seen names her as their daughter.\nPOSSIBLE BROTHER: Gaudenzio Francesco (Frank) Mautino, born 1 Jan 1875, died 4 Apr 1942 in Los Angeles, son of Frank Mautino and Maria \"Berolate\" (S49).\nNOT A SISTER: Francesca Catherine Mautino Camino (1875-1951, Gilroy) was a daughter of John and Margaret Mautino; perhaps a cousin. Alexia Mautino Mossi's parents were not found.\nUNVERIFIED (S14, search summaries only): after John's death in 1946, Solis Winery labels named Rosa Mossi as proprietor.","spouse":"I14"},{"id":"I46","name":"Orsola Mossi","born":"1877","died":"1966","note":"Born in Carena, Sant'Antonio, Ticino, Switzerland. Died in Washington, District of Columbia, USA.\n\nJohn Mossi's sister. Married name Danzi (also indexed \"Danri\").","parent":"I17","otherParent":"I45"},{"id":"I6","name":"Atilio Mossi Sr.","born":"1905","died":"1965","note":"Born in Gilroy, Santa Clara County, California, USA. Died in San Francisco, San Francisco County, California, USA.\n\nWork: Farmer, self-employed (1940 draft card); proprietor, farm (1950 census)\n\nHomes: 619 Marina Boulevard, San Francisco, California, USA (1950)\n\nSpelled \"Artillo\" in the 1922 county history. Obituary: San Francisco Examiner, 9 Jul 1965, p. 32 (not yet read). Death notice 10 Jul 1965, p. 43: father of Atilio Mossi, Mrs. Philip Morrissey, and John Mossi, S.J.; son of Rosa Mossi; brother of Mrs. Ezio Scalmanini. No wife named.\nMARRIAGE TO ERCELIA PALADINI: she is the contact person on his 1940 draft card (S39), and they were living together with their three children in 1950 (S37). Married between 1930 (single, at home in Gilroy) and 1934 (Atilio Jr. born). Marriage record not found.\nSECOND MARRIAGE: Alexia M. Dennis (born Mautino), 19 Sep 1958, San Francisco (S42). She died 10 Feb 1965 (S44). OBITUARY INDEX, 9 Jul 1965 (S44): children Atilio Mossi, Jr. and Mrs. Philip Morrissey; grandchildren John, Kathleen and Patricia; Rosa (indexed as a sister, but his mother per the death notice) and Mrs. Ezio Scalmanini.\nNOTE: FamilySearch's shared tree (G4V2-PWW) wrongly attaches his son's 1957 marriage to Leanna Giovanzana to him.","parent":"I14","otherParent":"I15"},{"id":"I7","name":"Ercelia Paladini","born":"1899","died":"1986","note":"Born in California, USA. Died in San Francisco, San Francisco County, California, USA.\n\nHomes: 619 Marina Boulevard, San Francisco, California, USA (1950)\n\nPARENTS: Achille Paladini and Catherine Barbetta. Her death index gives her mother's maiden name as \"Barbata\"; her mother's 1922 obituary lists her among the children (as \"Erstha\"); and she is in the family in the 1910 census (S36, S41).\nFIRST MARRIAGE: Atilio Mossi, Sr.; children Atilio Achille (1934), Clara Cecile (1936) and John (about 1945). The birth indexes for Atilio and Clara give their mother's maiden name as Paladini (S38). Still married in 1950 (S37). \"Mrs. Ercelia Paladini Mossi\" hosted Clara's engagement party in April 1958 (S6).\nSECOND MARRIAGE: John J. McGuire (about 1896-1978). His 1978 obituary names her as his wife and lists Atilio Mossi, Clara Morrissey and Rev. John Mossi as their children (S40). \"Ercelia McGuire\" in her sister Henrietta's 1973 death notice (S7). Marriage date not found.","spouse":"I6"},{"id":"I19","name":"Alexia M. Mautino","born":"1914","died":"1965","note":"Married Atilio Mossi Sr. on 19 Sep 1958 in San Francisco as \"Alexia M. Dennis\" (S42), so probably married before, to a Mr. Dennis. Mautino is her maiden name per Find a Grave, the same surname as Atilio's mother Rosa; any relationship is unknown. She died five months before Atilio, which is why his death notice names no wife.","spouse":"I6"},{"id":"I16","name":"Modesta A. Mossi","born":"1906","died":"1990","note":"Husband Ezio Scalmanini (1965 death notice of her brother).\nUNVERIFIED (S14, search summaries only): Ezio took over Solis Winery in Rosa's later years; another column has him running his winery on Watsonville Road from 1939 through 1970.","parent":"I14","otherParent":"I15"},{"id":"I1","name":"Atilio Achille Mossi Jr.","born":"1934","died":"","note":"Born in San Francisco, San Francisco County, California, USA.\n\nEducation: St. Ignatius High School, San Francisco, class of 1952; Notre Dame des Victoires school, San Francisco; University of San Francisco, probably class of 1957 (listed 1956)\n\nHomes: 619 Marina Boulevard, San Francisco, California, USA (1950)\n\nLiving as of 2021 (surviving husband in Leanna's obituary).\nST. IGNATIUS (S17): listed as \"Mossi, Attilio A.\" (two t's). Known as \"Til\"; a member of \"the famous Hillbillies\" and played with the \"Room Service\" orchestra; planned to go on to Santa Clara. Also in the Senior Retreat photo.\nUSF (S18): \"Atilio A. Mossi\" is in a name-only class roster in the 1956 Don (printed p. 44), between Morotto and Mulholland. The roster follows the seniors and its officers (William Mulholland, president) were 1957 seniors, so probably the class of 1957, as juniors. Same unusual spelling, so very likely him. Not found in the full OCR text of the 1953, 1954, 1955, 1957 or 1958 Don: no senior entry in 1957, so he may have left before his senior year, or the entry was lost in the OCR. School, major and degree not found.\nSANTA CLARA (S20): no Mossi in the OCR text of the Redwood yearbooks 1953-1958; the alphabetical lists for 1953, 1954 and 1956 skip from Mori/Morabito to the next name. Suggests he did not go there, but the OCR is incomplete and the page images were not read.\nFATHER CONFIRMED: named as a child of Atilio Mossi in the 1965 death notice, with Mrs. Philip Morrissey and John Mossi, S.J.\nSIBLINGS CONFIRMED: 1965 notice and Clara's 2019 obituary.\nMOTHER CONFIRMED: Ercelia Paladini. His California Birth Index entry gives his mother's maiden name as Paladini (S38), and the 1950 census has him in her household (S37).","parent":"I6","otherParent":"I7"},{"id":"I2","name":"Leanna Giovanzana","born":"1935","died":"2021","note":"Born in San Francisco, San Francisco County, California, USA.\n\nEducation: University of California, Berkeley; probably class of 1956\n\nWork: Teacher, San Francisco Unified School District; later real estate\n\nHomes: 3115 Gough Street, San Francisco, California, USA (1950)\n\nMarried her high school sweetheart, Atilio. Survived by 8 grandchildren and 5 great-grandchildren. Celebration of life 30 Jul 2021, St. Stephen's Church, San Francisco.\nBERKELEY (S23): member of Kappa Alpha Theta, listed with the sophomores in the 1954 Blue and Gold and the juniors in 1955 (\"Leanne\"), so probably the class of 1956. A garbled index entry in 1956 may be her. Not in the 1957 or 1958 volumes. No major or other activities given.\nHIGH SCHOOL: not found. Searched in full and not found: Lowell and Washington (1952, 1953), Star of the Sea, Polytechnic and Mission (1953). Galileo, the Marina's public high school, has no 1951-1953 yearbooks online.","spouse":"I1"},{"id":"I8","name":"Clara Cecile Mossi","born":"1936","died":"2019","note":"Born in San Francisco, San Francisco County, California, USA. Died in Daly City, San Mateo County, California, USA.\n\nEducation: Notre Dame des Victoires High School; Notre Dame de Namur University\n\nWork: Teacher, SFUSD (10 years); docent, Fine Arts Museums of San Francisco (40 years)\n\nFuneral Mass 4 Dec 2019, St. Brendan's Church, San Francisco, Fr. John Mossi, SJ presiding.","parent":"I6","otherParent":"I7"},{"id":"I9","name":"Philip Musto Morrissey","born":"1934","died":"2024","note":"Born in San Francisco, San Francisco County, California, USA.\n\nEducation: St. Ignatius High School (1952); University of San Francisco; University of California Medical School (1957)\n\nWork: Physician\n\nSon of Dr. and Mrs. Edmund J. Morrissey. Fifth-generation Californian.\nST. IGNATIUS 1952 (S17): twice president of his registry class; won a block in swimming after four seasons on the swim teams and was co-captain of the varsity swimmers; chairman of the Ad Drive in his senior year; treasurer of the Sodality.\nUSF (S18): in the Wasmann Biological Society photos in the 1953 and 1954 Don, and probably 1955; in the 1955 Club Council photo; listed with the class of '56 in the 1954 Don.\nUCSF (S21): in the Medi-Cal yearbooks for 1957, 1958 and 1959 with the same classmates; graduated M.D. with the class of 1959, hometown San Francisco; member of Nu Sigma Nu medical fraternity. The obituary's \"1957\" for medical school may be the year he entered or a mistake.\nUNCERTAIN (search summaries only): a Doximity listing for a Philip Morrissey, MD, otolaryngologist (ear, nose and throat) in San Francisco, UCSF class of 1959, residencies 1959-1964. Fits him, but the page could not be read and nothing on it confirms his birth year or family.","spouse":"I8"},{"id":"I10","name":"John Mossi","born":"1944","died":"","note":"Born in California, USA.\n\nWork: Jesuit priest\n\nLiving as of 2022. Brother of Clara and Atilio (1965, 2019). Identity of the Jesuits West Fr. John Mossi confirmed by Theo, Dec 2026.\nJESUITS WEST: in benefactor relations / the Advancement Office (2019, 2022; S19, S13). Taught at Gonzaga University (dates not given; S13). Honored by Ignatians West on 10 Nov 2019 \"for outstanding service in ministry and church life,\" for celebrating Mass and giving retreats and workshops for its members (S19). Listed as \"John P. Mossi\" in Jesuits West magazines, 2016-2020 (search summaries only).","parent":"I6","otherParent":"I7"},{"id":"I3","name":"Kathleen Mossi","born":"1957/65","died":"","note":"Living. Married name Paver; husband James (Jim) Paver.","parent":"I1","otherParent":"I2"},{"id":"I27","name":"James Paver","born":"","died":"","note":"Living. Husband of Kathleen (Kathy) Mossi. Name taken from the note on Kathleen's record; the obituary wording was not re-read (Legacy.com refuses automated reads).","spouse":"I3"},{"id":"I4","name":"Patricia Mossi","born":"1957/65","died":"","note":"Living. Married name Davenport; husband Rick Davenport.","parent":"I1","otherParent":"I2"},{"id":"I28","name":"Rick Davenport","born":"","died":"","note":"Living. Husband of Patricia (Trish) Mossi. Name taken from the note on Patricia's record; the obituary wording was not re-read.","spouse":"I4"},{"id":"I5","name":"Robert Mossi","born":"1957/75","died":"","note":"Living. Wife Elizabeth.","parent":"I1","otherParent":"I2"},{"id":"I29","name":"Elizabeth","born":"","died":"","note":"Living. Wife of Robert (Rob) Mossi. Maiden name not found. Name taken from the note on Robert's record; the obituary wording was not re-read.","spouse":"I5"}]}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" data-k></script>
+<script data-k>
+{
+const shell = document.documentElement.cloneNode(true);
+for (const el of [...shell.querySelectorAll('head>*,body>*')]) if (!el.hasAttribute('data-k')) el.remove();
+shell.removeAttribute('data-theme'); shell.removeAttribute('style'); shell.removeAttribute('class');
+
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state;
+try { state = JSON.parse($('#data').textContent); } catch { state = {title:'My family tree', people:[]}; }
+let view = 1, T = null, mode3d = true, avatarsOnly = false, api = null, sel = null, fresh = null, undoStack = [], saveT = null, confirmDel = false, confirmFresh = false;
+const gedEmbedded = ($('#gedcom') || {}).textContent || '';                    // a GEDCOM file packaged inside the page, if any
+const LS = 'family-tree-v1' + (gedEmbedded.trim() ? '-' + state.title : '');   // a packaged tree keeps its own saved copy
+
+const svg = $('#tree'), stage = $('#stage');
+const isTree = p => !p.spouse;
+const kids = id => state.people.filter(p => isTree(p) && p.parent === id);
+const byId = id => id == null ? undefined : state.people.find(p => p.id === id);
+const rootP = () => state.people.find(p => isTree(p) && p.parent == null);
+const partnerOf = id => state.people.find(p => p.spouse === id);
+const partnersOf = id => state.people.filter(p => p.spouse === id);     // a person can have several partners, shown side by side
+const uid = () => Math.random().toString(36).slice(2, 9);
+const initials = n => { const w = (n || '').split(/\s+/).map(x => x.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean); return (w.length > 2 ? [w[0], w.at(-1)] : w).map(x => [...x][0].toUpperCase()).join('') || '?'; };
+const years = p => p.born || p.died ? `${p.born || '?'}–${p.died || ''}` : '';
+const nm = p => (p && p.name) || 'Unnamed';
+const photoOf = p => p && typeof p.photo === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photo) ? p.photo : '';
+function paintAvatar(el, p) {     // a photo if there is one, else initials
+  const ph = photoOf(p); el.classList.toggle('photo', !!ph);
+  el.style.backgroundImage = ph ? `url("${ph}")` : ''; el.textContent = ph ? '' : initials(p && p.name);
+}
+function shrinkPhoto(file) {      // square-crop and shrink an uploaded image to a small JPEG
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      try {
+        const n = 192, c = document.createElement('canvas'); c.width = c.height = n;
+        const s = Math.min(img.naturalWidth, img.naturalHeight), x = c.getContext('2d');
+        x.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, n, n);
+        ok(c.toDataURL('image/jpeg', .82));
+      } catch (e) { no(e); } finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error('not an image')); };
+    img.src = url;
+  });
+}
+const descendants = id => kids(id).reduce((a, k) => a.concat(k.id, descendants(k.id)), []);
+const self = p => p.spouse ? byId(p.spouse) : p;                       // the person on the tree this card hangs from
+const parentsOf = p => { if (!p || p.spouse || p.parent == null) return []; return [byId(p.parent), byId(p.otherParent) || partnerOf(p.parent)].filter(Boolean); };
+const childrenOf = p => kids(self(p).id);
+const siblingsOf = p => p.spouse || p.parent == null ? [] : kids(p.parent).filter(k => k.id !== p.id);
+// Ancestors mode (state.mode === 'ancestors'): the trunk is the youngest person and each branch leads to a parent,
+// so a person's two branches are their parents, and the other branch beside them is their partner.
+const ancestorsMode = () => state.mode === 'ancestors';
+const addLabel = (kind, label) => ancestorsMode() ? ({child: 'Parent', sibling: 'Partner'}[kind] || label) : label;
+const can = p => ancestorsMode()
+  ? {child: kids(p.id).length < 2, partner: false, sibling: p.parent != null && !siblingsOf(p).length, parent: false}
+  : {child: true, partner: !p.spouse && !partnerOf(p.id), sibling: !p.spouse, parent: !p.spouse && (p.parent == null || !partnerOf(p.parent))};
+const removalSet = id => {
+  const p = byId(id); if (p.spouse) return [id];
+  const ids = [id, ...descendants(id)];
+  return ids.concat(state.people.filter(q => q.spouse && ids.includes(q.spouse)).map(q => q.id));
+};
+const newPerson = extra => Object.assign({id: uid(), name: 'New person', born: '', died: '', note: ''}, extra);
+function migrate(st) {
+  const ppl = Array.isArray(st.people) ? st.people : [], out = [];
+  for (const p of ppl) {
+    out.push(p);
+    if (!p.spouse && p.partner && String(p.partner).trim() && !ppl.some(q => q.spouse === p.id)) out.push(newPerson({name: String(p.partner).trim(), spouse: p.id}));
+    delete p.partner;
+  }
+  st.people = out; return st;
+}
+state = migrate(state);
+const treeDepth = () => { const dep = p => p.parent == null ? 0 : 1 + dep(byId(p.parent)); const t = state.people.filter(isTree); return t.length ? 1 + Math.max(...t.map(dep)) : 0; };
+const metaLine = () => { const n = state.people.length, g = treeDepth(); return `${n} ${n === 1 ? 'person' : 'people'} · ${g} ${g === 1 ? 'generation' : 'generations'}`; };
+const hitQ = () => $('#find').value.trim().toLowerCase();
+
+function render() {
+  const root = rootP();
+  $('#empty').style.display = root ? 'none' : 'grid';
+  $('#sampleNote').style.display = state.sample ? '' : 'none';
+  if ($('#title').value !== (state.title || '')) { $('#title').value = state.title || ''; }
+  fitTitle();
+  const use3d = !!(T && mode3d);
+  $('#scene').classList.toggle('three', use3d);
+  if (use3d) stage.style.paddingLeft = stage.style.paddingTop = '';
+  svg.style.display = use3d ? 'none' : ''; $('#recenter').hidden = !use3d;
+  $('#labels').style.display = use3d ? '' : 'none';
+  if (T) T.canvas.style.display = use3d ? '' : 'none';
+  if (!root) { svg.innerHTML = ''; svg.setAttribute('width', 0); $('#meta').textContent = 'No one yet'; if (use3d) { T.key = ''; build3D(); $('#labels').innerHTML = ''; } return; }
+  $('#meta').textContent = metaLine();
+  if (use3d) { render3D(); fresh = null; return; }
+
+  const box = stage.clientWidth, small = box < 600;
+  const AV = avatarsOnly, CW = AV ? 50 : small ? 150 : 178, CH = AV ? 50 : 54, GC = AV ? 12 : 14, GAP = AV ? 30 : small ? 16 : 22, SY = AV ? 120 : small ? 132 : 150, FW = AV ? 100 : CW, padX = 70, top = AV ? 90 : 80, bottom = 130;
+  const nodeW = p => CW + partnersOf(p.id).length * (CW + GC), sw = {}, pos = {};
+  let maxD = 0;
+  const width = p => sw[p.id] = Math.max(nodeW(p), kids(p.id).reduce((a, k, i) => a + width(k) + (i ? GAP : 0), 0));
+  width(root);
+  (function place(p, left, d) {
+    maxD = Math.max(maxD, d); pos[p.id] = {x: left + sw[p.id] / 2, d};
+    const k = kids(p.id), tot = k.reduce((a, c, i) => a + sw[c.id] + (i ? GAP : 0), 0);
+    let x = left + (sw[p.id] - tot) / 2; for (const c of k) { place(c, x, d + 1); x += sw[c.id] + GAP; }
+  })(root, 0, 0);
+  // keep the tree clear of the sign in the top-left corner
+  const W = Math.max(sw[root.id] + padX * 2, 440), H = maxD * SY + CH + top + bottom;
+  const fit = padT => Math.max(.45, Math.min(AV ? 1.25 : 1, (box - 24) / W, (stage.clientHeight - padT - 16) / H));
+  const padTop = signBand(), scale = fit(padTop);   // the tree sits below the strip
+  stage.style.paddingLeft = ''; stage.style.paddingTop = padTop + 'px';
+  view = scale;
+  const base = top + CH / 2 + maxD * SY;
+  const offX = (W - (sw[root.id] + padX * 2)) / 2;          // centre trees narrower than the minimum width
+  const X = id => padX + offX + pos[id].x, Y = id => base - pos[id].d * SY;
+  const own = p => X(p.id) - partnersOf(p.id).length * (CW + GC) / 2;   // centre of a person's own card; partners follow to the right
+  const branchX = c => {                   // where a child's branch starts: the couple's centre, or with several partners, the one they were born to
+    const par = byId(c.parent), pts = partnersOf(c.parent), i = pts.findIndex(q => q.id === c.otherParent);
+    return pts.length < 2 ? X(c.parent) : i < 0 ? own(par) : own(par) + (i + 1) * (CW + GC);
+  };
+  svg.setAttribute('width', Math.round(W * scale)); svg.setAttribute('height', Math.round(H * scale)); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const q = hitQ();
+  const rx = X(root.id), gy = H - 46, w0 = Math.min(38, 20 + maxD * 4);
+  const f1 = n => n.toFixed(1);
+  const bez = (a, b, c, d, t) => { const u = 1 - t; return [u*u*u*a[0] + 3*u*u*t*b[0] + 3*u*t*t*c[0] + t*t*t*d[0], u*u*u*a[1] + 3*u*u*t*b[1] + 3*u*t*t*c[1] + t*t*t*d[1]]; };
+  const taper = (a, b, c, d, wa, wb) => {                 // a filled branch that narrows from wa to wb
+    const L = [], R = [], n = 22;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, p = bez(a, b, c, d, t), p1 = bez(a, b, c, d, Math.max(0, t - .01)), p2 = bez(a, b, c, d, Math.min(1, t + .01));
+      const dx = p2[0] - p1[0], dy = p2[1] - p1[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, hw = (wa + (wb - wa) * t) / 2;
+      L.push(f1(p[0] + nx * hw) + ' ' + f1(p[1] + ny * hw)); R.push(f1(p[0] - nx * hw) + ' ' + f1(p[1] - ny * hw));
+    }
+    return `M${L.join('L')}L${R.reverse().join('L')}Z`;
+  };
+  // soft contact shadow where the tree meets the ground
+  const mr = Math.min(W / 2.1, 260);
+  let out = `<ellipse cx="${rx}" cy="${gy + 14}" rx="${mr}" ry="26" fill="url(#shadowG)"/>`;
+  out += `<path class="bark" d="${taper([rx - 4, gy + 4], [rx - 40, gy + 12], [rx - 64, gy + 16], [rx - 78, gy + 18], 14, 3)}"/><path class="bark" d="${taper([rx + 4, gy + 4], [rx + 40, gy + 10], [rx + 66, gy + 18], [rx + 84, gy + 16], 14, 3)}"/>`;
+  out += `<path class="bark" d="${taper([rx - 2, gy + 6], [rx - 14, gy + 16], [rx - 24, gy + 24], [rx - 36, gy + 28], 10, 2)}"/><path class="bark" d="${taper([rx + 2, gy + 6], [rx + 14, gy + 16], [rx + 26, gy + 22], [rx + 38, gy + 27], 10, 2)}"/>`;
+  // trunk: flared at the base, with bark lines
+  const tA = [rx, gy + 8], tB = [rx - 8, gy - (gy - base) * .35], tC = [rx + 6, base + (gy - base) * .3], tD = [rx, base];
+  out += `<path class="bark" d="${taper(tA, tB, tC, tD, w0 * 2.1, w0 * .95)}"/>`;
+  out += `<path class="bkl" d="M${rx - w0 * .25} ${gy - 4} C${rx - w0 * .4} ${gy - 40} ${rx - w0 * .1} ${base + 50} ${rx - w0 * .2} ${base + 10}M${rx + w0 * .22} ${gy - 10} C${rx + w0 * .32} ${gy - 50} ${rx + w0 * .12} ${base + 60} ${rx + w0 * .18} ${base + 18}"/>`;
+  out += `<path class="hl" stroke-width="${f1(w0 * .22)}" d="M${rx - w0 * .55} ${gy - 8} C${rx - w0 * .62} ${gy - 40} ${rx - w0 * .3} ${base + 40} ${rx - w0 * .35} ${base + 6}"/>`;
+  let br = '', fA = '', fB = '', fC = '', lf = '', cards = '', masks = '', blos = '';
+  for (const p of state.people) {
+    if (!isTree(p) || !pos[p.id]) continue;
+    const y = Y(p.id), pts = partnersOf(p.id), isNew = p.id === fresh, r = rnd('f' + p.id);
+    if (p.parent != null) {
+      const px = branchX(p), py = Y(p.parent), cx = own(p), cy = y + CH / 2, d = pos[p.id].d;
+      const wa = Math.max(7, w0 * .95 - (d - 1) * 8), wb = Math.max(4, wa * .55);
+      const A = [px, py], B = [px, py - SY * .45], C = [cx, cy + SY * .4], D = [cx, cy];
+      const mid = `M${A[0]} ${A[1]}C${B[0]} ${B[1]} ${C[0]} ${C[1]} ${D[0]} ${D[1]}`, mid2 = `transform="translate(${f1(-wa * .18)} 0)"`;
+      let g = `<path class="bark" d="${taper(A, B, C, D, wa, wb)}"/><path class="hl" stroke-width="${f1(Math.max(1.5, wa * .16))}" d="${mid}" ${mid2}/>`;
+      if (isNew) { const mid3 = 'gm' + esc(p.id); masks += `<mask id="${mid3}" maskUnits="userSpaceOnUse"><path class="grow" pathLength="1" d="${mid}" stroke="#fff" fill="none" stroke-width="${wa * 2.4}" stroke-linecap="round"/></mask>`; g = `<g mask="url(#${mid3})">${g}</g>`; }
+      br += g;
+      const centres = [own(p), ...pts.map((_, i) => own(p) + (i + 1) * (CW + GC))], pop = isNew ? ' class="pop"' : '';
+      let a1 = '', b1 = '', c1 = '';
+      for (const x of centres) {
+        for (let i = 0; i < 10; i++) a1 += `<circle cx="${f1(x + (r() - .5) * FW * 1.25)}" cy="${f1(y - 2 + (r() - .5) * FW * .55)}" r="${f1(FW * (.17 + r() * .14))}"/>`;
+        for (let i = 0; i < 8; i++) b1 += `<circle cx="${f1(x - FW * .05 + (r() - .5) * FW * 1)}" cy="${f1(y - 18 + (r() - .5) * FW * .42)}" r="${f1(FW * (.13 + r() * .11))}"/>`;
+        for (let i = 0; i < 6; i++) c1 += `<circle cx="${f1(x - FW * .2 + (r() - .5) * FW * .7)}" cy="${f1(y - FW * .3 + (r() - .5) * 18)}" r="${f1(FW * (.06 + r() * .07))}"/>`;
+      }
+      let fl1 = '';
+      for (const x of centres) for (let i = 0; i < (AV ? 5 : 8); i++) fl1 += `<use href="#bl${i % 3}" x="${f1(x + (r() - .5) * FW * 1.2)}" y="${f1(y - 12 + (r() - .5) * FW * .6)}"/>`;
+      fA += `<g${pop}>${a1}</g>`; fB += `<g${pop}>${b1}</g>`; fC += `<g${pop}>${c1}</g>`; blos += `<g${pop}>${fl1}</g>`;
+    }
+    cards += card(p, own(p), y, q);
+    pts.forEach((pt, i) => {
+      const x = own(p) + (i + 1) * (CW + GC);
+      cards += `<g class="tie"><line x1="${x - CW / 2 - GC - 2}" y1="${y}" x2="${x - CW / 2 + 2}" y2="${y}"/></g>` + card(pt, x, y, q);
+    });
+  }
+  function card(p, x, y, q) {
+    const L = x - CW / 2, sub = years(p), cls = ['node', p.spouse ? 'pt' : '', p.died ? 'gone' : '', p.id === sel ? 'sel' : '', q && nm(p).toLowerCase().includes(q) ? 'hit' : ''].join(' ');
+    const ph = photoOf(p), face = (cx, cy, rr) => ph
+      ? `<clipPath id="cp-${esc(p.id)}"><circle cx="${cx}" cy="${cy}" r="${rr}"/></clipPath><image href="${esc(ph)}" x="${cx - rr}" y="${cy - rr}" width="${rr * 2}" height="${rr * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#cp-${esc(p.id)})"/>`
+      : `<circle class="av" cx="${cx}" cy="${cy}" r="${rr}"/><text class="ini" x="${cx}" y="${cy}">${esc(initials(p.name))}</text>`;
+    if (AV) return `<g class="${cls}" data-id="${esc(p.id)}" data-x="${x}" data-y="${y}" tabindex="0" role="button" aria-label="${esc(nm(p))}"><g class="${p.id === fresh ? 'pop' : ''}">
+      <circle class="card" cx="${x}" cy="${y}" r="25"/>${face(x, y, 21)}</g></g>`;
+    return `<g class="${cls}" data-id="${esc(p.id)}" data-x="${x}" data-y="${y}" tabindex="0" role="button" aria-label="${esc(nm(p))}"><g class="${p.id === fresh ? 'pop' : ''}">
+      <rect class="card" x="${L}" y="${y - CH / 2}" width="${CW}" height="${CH}" rx="${CH / 2}"/>
+      ${face(L + 27, y, 19)}
+      <text class="nm" x="${L + 54}" y="${sub ? y - 1 : y + 5}">${esc(nm(p))}</text>
+      ${sub ? `<text class="sub" x="${L + 54}" y="${y + 15}">${esc(sub)}</text>` : ''}</g></g>`;
+  }
+  const petal = (c, k) => `<g id="bl${k}">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(Math.cos(a * Math.PI / 180) * 2.3).toFixed(2)}" cy="${(Math.sin(a * Math.PI / 180) * 2.3).toFixed(2)}" r="2.1" fill="${c}"/>`).join('')}<circle r="1.3" fill="#e9b83c"/></g>`;
+  const defs = `<defs>${masks}${petal('#f6c6d4', 0)}${petal('#fbf8f0', 1)}${petal('#f3e2a0', 2)}
+    <radialGradient id="shadowG"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset=".6" stop-color="#000" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <linearGradient id="barkG" x1="0" x2="1" y1="0" y2="0"><stop offset="0" style="stop-color:var(--barkdk)"/><stop offset=".42" style="stop-color:var(--bark)"/><stop offset=".62" style="stop-color:var(--bark)"/><stop offset="1" style="stop-color:var(--barkdk)"/></linearGradient>
+    <filter id="leafy" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="4" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="16" xChannelSelector="R" yChannelSelector="G" result="shape"/><feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="2" seed="9" result="fine"/><feColorMatrix in="fine" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 1.25" result="speck"/><feComposite in="speck" in2="shape" operator="in" result="specks"/><feFlood flood-color="#0c1408" flood-opacity=".22"/><feComposite in2="specks" operator="in" result="shade"/><feMerge><feMergeNode in="shape"/><feMergeNode in="shade"/></feMerge></filter>
+    <filter id="barky" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feTurbulence type="fractalNoise" baseFrequency=".9 .06" numOctaves="2" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2 1.1" result="a"/><feComposite in="a" in2="SourceGraphic" operator="in" result="t"/><feFlood flood-color="#1a120c" flood-opacity=".38"/><feComposite in2="t" operator="in" result="s"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="s"/></feMerge></filter>
+  </defs>`;
+  out = defs + `<g filter="url(#barky)">${out}</g>` + `<g class="folA" filter="url(#leafy)">${fA}</g><g filter="url(#barky)">${br}</g><g class="folB" filter="url(#leafy)">${fB}</g><g class="folC" filter="url(#leafy)">${fC}</g><g class="blos">${blos}</g>` + cards;
+  svg.innerHTML = out;
+  const maxT = CW - 54 - 16;
+  svg.querySelectorAll('.nm,.sub').forEach(t => {
+    const full = t.textContent; let n = full.length;
+    try { while (n > 3 && t.getComputedTextLength() > maxT) t.textContent = full.slice(0, --n).trimEnd() + '…'; } catch {}
+  });
+  if (fresh) { const g = svg.querySelector(`[data-id="${fresh}"]`); g && scrollTo(g); }
+  fresh = null;
+}
+function scrollTo(g) {
+  const x = +g.dataset.x * view, y = +g.dataset.y * view, r = svg.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  stage.scrollTo({left: stage.scrollLeft + r.left - s.left + x - stage.clientWidth / 2, top: stage.scrollTop + r.top - s.top + y - stage.clientHeight / 2, behavior: 'smooth'});
+}
+
+const ADD = [['parent', 'Parent'], ['sibling', 'Sibling'], ['partner', 'Partner'], ['child', 'Child']];
+function snap() { undoStack.push(JSON.stringify(state)); if (undoStack.length > 50) undoStack.shift(); $('#undo').disabled = false; }
+function save() {
+  clearTimeout(saveT); $('#status').textContent = 'Saving…';
+  saveT = setTimeout(async () => {
+    try { localStorage.setItem(LS, JSON.stringify(state)); } catch {}
+    if (!api) { $('#status').textContent = 'Saved in this browser'; return; }
+    const doc = shell.cloneNode(true);
+    doc.querySelector('#data').textContent = JSON.stringify(state).replace(/</g, '\\u003c');
+    try { await api.publish('<!DOCTYPE html>\n' + doc.outerHTML); $('#status').textContent = 'Saved'; }
+    catch (e) { $('#status').textContent = /not_granted|not_writer/.test(String(e && (e.code || e.message || e))) ? 'View only' : 'Saved in this browser'; }
+  }, 1200);
+}
+function select(id) {
+  if (hcEdit && hcId !== id) commitCard();
+  sel = id; render(); T && mode3d && focus3D(id);
+  hcPin = true; showCard(id, anchorFor(id), true);
+}
+const insertAfter = (ref, np) => { const i = state.people.indexOf(ref); state.people.splice(i < 0 ? state.people.length : i + 1, 0, np); };
+function act(kind, id) {
+  const p = byId(id); if (!p || !can(p)[kind]) return;
+  editing = null; snap(); let np;
+  if (kind === 'child') { const t = self(p); np = newPerson({name: ancestorsMode() ? 'New parent' : 'New person', parent: t.id}); state.people.push(np); }
+  if (kind === 'partner') { np = newPerson({name: 'New partner', spouse: p.id}); insertAfter(p, np); }
+  if (kind === 'sibling') {
+    if (p.parent == null) { const r = newPerson({name: 'New parent', parent: null}); p.parent = r.id; state.people.unshift(r); }
+    np = newPerson({name: ancestorsMode() ? 'New partner' : 'New sibling', parent: p.parent}); insertAfter(p, np);
+  }
+  if (kind === 'parent') {
+    if (p.parent == null) { np = newPerson({name: 'New parent', parent: null}); p.parent = np.id; state.people.unshift(np); }
+    else { np = newPerson({name: 'New parent', spouse: p.parent}); insertAfter(byId(p.parent), np); }
+  }
+  state.sample = false; fresh = np.id; sel = np.id; render(); save(); T && mode3d && focus3D(np.id);
+  hcPin = true; showCard(np.id, anchorFor(np.id), true, true);
+}
+
+svg.addEventListener('click', e => { const g = e.target.closest('.node'); if (g) select(g.dataset.id); });
+svg.addEventListener('keydown', e => { const g = e.target.closest('.node'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(g.dataset.id); setTimeout(() => svg.querySelector(`[data-id="${g.dataset.id}"]`)?.focus(), 0); } });
+let editing = null;
+$('#undo').addEventListener('click', () => { const s = undoStack.pop(); if (!s) return; if (hcId) hideCard(true); state = JSON.parse(s); editing = null; if (!byId(sel)) sel = null; render(); save(); $('#undo').disabled = !undoStack.length; });
+$('#fresh').addEventListener('click', e => {
+  if (!confirmFresh) { confirmFresh = true; const b = e.currentTarget; b.textContent = 'Tap again to clear all'; b.classList.add('arm'); setTimeout(() => { confirmFresh = false; b.textContent = 'Start fresh'; b.classList.remove('arm'); }, 4000); return; }
+  confirmFresh = false; e.currentTarget.textContent = 'Start fresh'; e.currentTarget.classList.remove('arm'); setMenu(false);
+  if (hcId) hideCard(true); snap(); state = {title: 'My family tree', sample: false, people: []}; sel = null; render(); save(); $('#seedName').focus();
+});
+$('#seed').addEventListener('submit', e => {
+  e.preventDefault(); const n = $('#seedName').value.trim(); if (!n) return;
+  snap(); const p = newPerson({name: n, parent: null});
+  state.people = [p]; state.sample = false; $('#seedName').value = ''; fresh = p.id; render(); save();
+});
+$('#title').addEventListener('focus', () => snap());
+$('#title').addEventListener('input', e => { state.title = e.target.value; fitTitle(); save(); });
+function fitTitle() {     // size the name field to its text
+  const t = $('#title'), m = fitTitle.m || (fitTitle.m = Object.assign(document.createElement('span'), {ariaHidden: 'true'}));
+  if (!m.isConnected) { m.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0'; document.body.append(m); }
+  m.style.font = getComputedStyle(t).font; m.textContent = t.value || t.placeholder || ' ';
+  t.style.width = Math.ceil(m.offsetWidth + 6) + 'px';
+}
+document.fonts && document.fonts.ready.then(() => { fitTitle(); render(); });
+const findBox = $('#find'), findBtn = $('#findBtn'), findWrap = $('#findWrap');
+let findIdx = -1;
+function setFind(open) {
+  findWrap.hidden = !open; findBtn.hidden = open; findBtn.setAttribute('aria-expanded', String(open)); $('.bar-r').classList.toggle('searching', open); findIdx = -1;
+  if (open) findBox.focus();
+  else if (findBox.value) { findBox.value = ''; }
+  render();
+}
+findBtn.addEventListener('click', () => setFind(findWrap.hidden));
+function goToMatch() {             // open the next person whose name matches, cycling through them
+  const q = hitQ(); if (!q) return findBox.focus();
+  const list = state.people.filter(p => nm(p).toLowerCase().includes(q)); if (!list.length) return;
+  findIdx = (findIdx + 1) % list.length; const id = list[findIdx].id;
+  select(id);
+  if (!(T && mode3d)) { const g = svg.querySelector(`.node[data-id="${CSS.escape(id)}"]`); if (g) scrollTo(g); }
+}
+$('#findX').addEventListener('click', () => { setFind(false); findBtn.focus(); });
+findBox.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); setFind(false); findBtn.focus(); } if (e.key === 'Enter') { e.preventDefault(); goToMatch(); } });
+findBox.addEventListener('blur', () => setTimeout(() => { if (!findBox.value && !findWrap.contains(document.activeElement)) setFind(false); }, 120));
+$('#find').addEventListener('input', () => { findIdx = -1; render(); if (T && mode3d) { const h = $('#labels .tag.hit'); h && focus3D(h.dataset.id); } else { const h = svg.querySelector('.node.hit'); h && scrollTo(h); } });
+const ro = new ResizeObserver(() => render()); ro.observe(stage);
+
+// ---------- 3D tree ----------
+const probe = document.createElement('i'); probe.style.display = 'none'; document.body.append(probe);
+const col = v => { probe.style.color = `var(${v})`; return new THREE.Color(getComputedStyle(probe).color); };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+function rnd(seed) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; }
+
+function init3D() {
+  if (!window.THREE) return null;
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({antialias: true, alpha: true}); } catch { return null; }
+  if (!renderer.getContext()) return null;
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const canvas = renderer.domElement; canvas.id = 'gl'; canvas.setAttribute('aria-hidden', 'true');
+  stage.insertBefore(canvas, $('#labels'));
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 1, 8000);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x888888, .95); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, .85); sun.position.set(420, 900, 520); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006;
+  Object.assign(sun.shadow.camera, {left: -900, right: 900, top: 900, bottom: -900, near: 10, far: 3000});
+  scene.add(sun);
+  const group = new THREE.Group(); scene.add(group);
+  const t = {renderer, canvas, scene, camera, hemi, sun, group, nodes: {}, grow: [], key: '', sizeKey: '',
+    theta: .7, phi: 1.2, dist: 1200, target: new THREE.Vector3(0, 300, 0),
+    g: {theta: .7, phi: 1.2, dist: 1200, target: new THREE.Vector3(0, 300, 0)}, idle: 0, fit: 1200, fitY: 300};
+
+  // orbit controls: drag to turn, wheel or pinch to zoom
+  const pts = new Map(); let pinch = 0;
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); canvas.classList.add('drag'); t.idle = performance.now(); });
+  canvas.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (!p) return;
+    if (pts.size === 1) { t.g.theta -= (e.clientX - p.x) * .008; t.g.phi = Math.min(1.52, Math.max(.3, t.g.phi - (e.clientY - p.y) * .006)); }
+    p.x = e.clientX; p.y = e.clientY;
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) zoom(pinch / d); pinch = d; }
+    t.idle = performance.now();
+  });
+  const up = e => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) canvas.classList.remove('drag'); };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .0012)); t.idle = performance.now(); }, {passive: false});
+  const zoom = f => { t.g.dist = Math.min(t.fit * 2.4, Math.max(t.fit * .25, t.g.dist * f)); };
+
+  const fitSize = () => { const w = stage.clientWidth, h = stage.clientHeight, band = signBand(); renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.setViewOffset(w, h, 0, -band / 2, w, h); camera.updateProjectionMatrix(); t.avail = {w, h: Math.max(200, h - band)}; };
+  const ro3 = new ResizeObserver(fitSize); ro3.observe(stage); fitSize();
+
+  const v = new THREE.Vector3();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden || !mode3d) return;
+    if (!reduce.matches && now - t.idle > 5000 && !pts.size && !hcId) t.g.theta += .0016;
+    const k = .12;
+    t.theta += (t.g.theta - t.theta) * k; t.phi += (t.g.phi - t.phi) * k; t.dist += (t.g.dist - t.dist) * k; t.target.lerp(t.g.target, k);
+    camera.position.set(t.target.x + t.dist * Math.sin(t.phi) * Math.sin(t.theta), t.target.y + t.dist * Math.cos(t.phi), t.target.z + t.dist * Math.sin(t.phi) * Math.cos(t.theta));
+    camera.lookAt(t.target);
+    if (scene.fog) { scene.fog.near = t.dist + (t.gR || 500) * 1.6; scene.fog.far = scene.fog.near + (t.gR || 500) * 4; }
+    if (t.flies) for (const f of t.flies) {
+      const tt = reduce.matches ? 0 : now, a = tt * f.sp + f.ph, R = f.R + Math.sin(tt * .0007 + f.ph) * 22;
+      f.g.position.set(Math.cos(a) * R, f.h + Math.sin(tt * .0011 + f.ph) * 26, Math.sin(a) * R);
+      f.g.rotation.y = f.sp > 0 ? -a : Math.PI - a;
+      const flap = reduce.matches ? .5 : Math.sin(tt * .032 + f.ph) * 1.05;
+      f.l.rotation.z = -flap; f.r.rotation.z = flap;
+    }
+    for (const gr of t.grow) {
+      const f = Math.min(1, Math.max(0, (now - gr.t0) / gr.ms)), e = 1 - (1 - f) ** 3;
+      if (gr.mesh.geometry && gr.mesh.geometry.index) gr.mesh.geometry.setDrawRange(0, Math.floor(gr.mesh.geometry.index.count * e / 6) * 6);
+      if (gr.scale) gr.mesh.scale.setScalar(Math.max(.001, gr.pop ? 1 + Math.sin(e * Math.PI) * .15 * (1 - e) : e) * (gr.base || 1));
+      if (f >= 1) gr.done = true;
+    }
+    t.grow = t.grow.filter(g => !g.done);
+    renderer.render(scene, camera);
+    // project name tags
+    const w = canvas.clientWidth, h = canvas.clientHeight, tags = $('#labels').children;
+    for (const id in t.nodes) {
+      const n = t.nodes[id]; if (n.pair) continue;
+      v.copy(n.anchor).project(camera); n.vis = v.z <= 1;
+      n.sx = (v.x + 1) / 2 * w; n.sy = (1 - v.y) / 2 * h; n.depth = camera.position.distanceTo(n.anchor);
+      n.s = Math.min(1.08, Math.max(.62, t.dist / n.depth * .95));
+    }
+    for (const tag of tags) {
+      const n = t.nodes[tag.dataset.id]; if (!n) continue;
+      const m = n.pair ? t.nodes[n.pair] : n;
+      if (!m || !m.vis) { tag.style.visibility = 'hidden'; continue; }
+      let x = m.sx; const s = m.s;
+      if (m.partners) {                         // the person's tag, then each partner's, in a row centred on the person
+        const row = [m, ...m.partners.map(id => t.nodes[id])], ws = row.map(r => (r.tag && r.tag._w) || 160);
+        const total = ws.reduce((a, b) => a + b, 0) + 10 * (row.length - 1), j = Math.max(0, row.indexOf(n));
+        x = m.sx + (ws.slice(0, j).reduce((a, b) => a + b + 10, 0) + ws[j] / 2 - total / 2) * s;
+      }
+      tag.style.visibility = '';
+      tag.style.transform = `translate(${x.toFixed(1)}px,${m.sy.toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(3)})`;
+      tag.style.zIndex = String(10000 - Math.round(m.depth));
+      if (!tag.classList.contains('new')) tag.style.opacity = tag.classList.contains('sel') || tag.classList.contains('hit') ? 1 : Math.min(1, Math.max(.5, 1.6 - m.depth / t.dist * .75)).toFixed(2);
+    }
+    if (hcId) placeCard();
+  }
+  requestAnimationFrame(frame);
+  return t;
+}
+
+// ---- textures, drawn once on canvases (light greys, so they tint the material colours)
+const TEX = {};
+function canvasTex(key, size, draw) {
+  if (key in TEX) return TEX[key];
+  let x = null; const c = document.createElement('canvas'); c.width = c.height = size;
+  try { x = c.getContext('2d'); if (x) draw(x, size, rnd(key)); } catch { x = null; }
+  if (!x) return TEX[key] = null;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return TEX[key] = t;
+}
+function barkTex(along) {          // grooves that run along a branch (x) or up a trunk (y)
+  return canvasTex('bark' + along, 256, (x, n, r) => {
+    x.fillStyle = '#d9d1c8'; x.fillRect(0, 0, n, n);
+    for (let i = 0; i < 1400; i++) { x.fillStyle = `rgba(${r() < .5 ? '255,250,240' : '40,30,22'},${(r() * .12).toFixed(3)})`; x.fillRect(r() * n, r() * n, 2 + r() * 3, 2 + r() * 3); }
+    for (let i = 0; i < 46; i++) {
+      const p = r() * n, w = 1 + r() * 3.5, a = (.25 + r() * .45).toFixed(2);
+      x.strokeStyle = `rgba(38,28,20,${a})`; x.lineWidth = w; x.beginPath();
+      for (let k = 0; k <= n; k += 8) { const q = p + Math.sin(k * .05 + i) * 3 + (r() - .5) * 2; along === 'x' ? x.lineTo(k, q) : x.lineTo(q, k); }
+      x.stroke();
+    }
+  });
+}
+function leafTex() {               // overlapping little leaves
+  return canvasTex('leaves', 256, (x, n, r) => {
+    x.fillStyle = '#7f8c74'; x.fillRect(0, 0, n, n);
+    for (let i = 0; i < 1500; i++) {
+      const l = 150 + r() * 105, g = Math.min(255, l + 12);
+      x.fillStyle = `rgb(${Math.round(l * .92)},${Math.round(g)},${Math.round(l * .85)})`;
+      x.save(); x.translate(r() * n, r() * n); x.rotate(r() * Math.PI * 2); x.beginPath(); x.ellipse(0, 0, 3 + r() * 4, 1.6 + r() * 2, 0, 0, Math.PI * 2); x.fill(); x.restore();
+    }
+  });
+}
+function grassTex() {              // fine blades
+  return canvasTex('grass', 256, (x, n, r) => {
+    x.fillStyle = '#c9cdb9'; x.fillRect(0, 0, n, n);
+    for (let i = 0; i < 2600; i++) {
+      const l = 150 + r() * 100; x.strokeStyle = `rgba(${Math.round(l * .9)},${Math.round(l)},${Math.round(l * .78)},.9)`;
+      x.lineWidth = .8 + r(); const px = r() * n, py = r() * n; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - .5) * 4, py - 4 - r() * 7); x.stroke();
+    }
+  });
+}
+function stoneTex() {
+  return canvasTex('stone', 128, (x, n, r) => {
+    x.fillStyle = '#cfcbc3'; x.fillRect(0, 0, n, n);
+    for (let i = 0; i < 900; i++) { const l = Math.round(120 + r() * 135); x.fillStyle = `rgba(${l},${l},${l - 6},.5)`; x.fillRect(r() * n, r() * n, 1 + r() * 2.5, 1 + r() * 2.5); }
+  });
+}
+function fadeOut(mat, r0, r1) {   // make a material transparent with distance from the tree
+  mat.transparent = true; mat.depthWrite = false;
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.fadeR = {value: new THREE.Vector2(r0, r1)};
+    sh.vertexShader = 'varying vec3 vFadeW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFadeW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform vec2 fadeR;\nvarying vec3 vFadeW;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= 1.0 - smoothstep(fadeR.x, fadeR.y, length(vFadeW.xz));');
+  };
+  mat.customProgramCacheKey = () => 'fade' + r0.toFixed(0) + '_' + r1.toFixed(0);
+}
+let BG = null;
+const blossomGeo = () => BG || (BG = (() => { const sh = new THREE.Shape(); for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI * 2, rr = i % 2 ? 1.6 : 4.2; i ? sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } return new THREE.ShapeGeometry(sh); })());
+let blossomMats = [];   // made on first 3D build, so the page still works if the 3D library never loads
+function butterflyTex() {
+  return canvasTex('wing', 64, (x, n) => {
+    x.clearRect(0, 0, n, n); x.fillStyle = '#fff';
+    x.beginPath(); x.moveTo(0, n * .5); x.bezierCurveTo(n * .2, n * .02, n * .95, n * .02, n * .92, n * .38); x.bezierCurveTo(n * .9, n * .55, n * .5, n * .52, 0, n * .5); x.fill();
+    x.beginPath(); x.moveTo(0, n * .5); x.bezierCurveTo(n * .3, n * .62, n * .72, n * .98, n * .55, n * .95); x.bezierCurveTo(n * .3, n * .92, n * .1, n * .7, 0, n * .5); x.fill();
+    x.fillStyle = 'rgba(40,25,15,.45)'; x.beginPath(); x.arc(n * .7, n * .28, n * .07, 0, 7); x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(40,25,15,.35)'; x.stroke();
+  });
+}
+const texRep = (t, a, b) => { if (!t) return null; const c = t.clone(); c.needsUpdate = true; c.repeat.set(a, b); return c; };
+function leafBlob(s, seed) {     // a lumpy, smooth clump of leaves
+  const geo = new THREE.SphereGeometry(s, 18, 14), p = geo.attributes.position, v = new THREE.Vector3(), r = rnd(seed);
+  const a = r() * 6, b = r() * 6, c = r() * 6;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); const n = v.clone().normalize();
+    const k = 1 + .16 * Math.sin(n.x * 4.1 + a) * Math.cos(n.y * 3.7 + b) + .1 * Math.sin(n.z * 6.3 + c) + .06 * Math.sin((n.x + n.y + n.z) * 11);
+    v.multiplyScalar(k); v.y *= .82; p.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+function taperTube(geo, curve, tub, rad, end) {   // narrow a tube from full width at its start to `end` at its tip
+  const pos = geo.attributes.position, c = new THREE.Vector3(), p = new THREE.Vector3();
+  for (let i = 0; i <= tub; i++) {
+    curve.getPointAt(i / tub, c); const k = 1 - (1 - end) * (i / tub);
+    for (let j = 0; j <= rad; j++) { const n = i * (rad + 1) + j; p.fromBufferAttribute(pos, n).sub(c).multiplyScalar(k).add(c); pos.setXYZ(n, p.x, p.y, p.z); }
+  }
+  pos.needsUpdate = true; geo.computeVertexNormals(); return geo;
+}
+function build3D() {
+  const t = T, g = t.group;
+  if (!blossomMats.length) blossomMats = ['#f6c6d4', '#fbf8f0', '#f3e2a0'].map(c => new THREE.MeshStandardMaterial({color: new THREE.Color(c), side: THREE.DoubleSide, roughness: .6}));
+  const keep = new Set(Object.values(TEX).filter(Boolean)), shared = new Set([BG, ...blossomMats]);
+  g.traverse(o => {
+    if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose();
+    const m = o.material; if (!m || !m.dispose || shared.has(m)) return;
+    for (const k of ['map', 'bumpMap']) if (m[k] && !keep.has(m[k])) m[k].dispose();
+    m.dispose();
+  });
+  g.clear(); t.nodes = {}; t.grow = [];
+  const root = rootP(); if (!root) return;
+  const leaves = {}, cnt = p => leaves[p.id] = kids(p.id).reduce((a, k) => a + cnt(k), 0) || 1;
+  cnt(root);
+  let maxD = 0; const L = {};
+  (function lay(p, d, a0, a1) {
+    maxD = Math.max(maxD, d); L[p.id] = {d, a: (a0 + a1) / 2};
+    let a = a0; for (const c of kids(p.id)) { const sp = (a1 - a0) * leaves[c.id] / leaves[p.id]; lay(c, d + 1, a, a + sp); a += sp; }
+  })(root, 0, 0, Math.PI * 2);
+  const RX = Math.max(130, leaves[root.id] * 150 / (2 * Math.PI * Math.max(1, maxD))), SY = 135, TH = 190;
+  const P = id => { const {d, a} = L[id]; return new THREE.Vector3(Math.sin(a) * d * RX, TH + d * SY, Math.cos(a) * d * RX); };
+  const bt = texRep(barkTex('x'), 3, 1);
+  const bark = new THREE.MeshStandardMaterial({color: col('--bark'), roughness: 1, map: bt, bumpMap: bt, bumpScale: 2.2});
+  const tt = texRep(barkTex('y'), 2, 1.5);
+  const barkTrunk = new THREE.MeshStandardMaterial({color: col('--bark'), roughness: 1, map: tt, bumpMap: tt, bumpScale: 3});
+  const lt = texRep(leafTex(), 3, 2);
+  const leafMats = ['--fol1', '--fol2', '--fol3'].map(c => new THREE.MeshStandardMaterial({color: col(c).multiplyScalar(lt ? 1.35 : 1), roughness: .9, map: lt, bumpMap: lt, bumpScale: 2.5}));
+  const stoneMat = new THREE.MeshStandardMaterial({color: isDark() ? 0x55544f : 0x9a968b, roughness: .95, map: stoneTex(), bumpMap: stoneTex(), bumpScale: 1.5});
+  const sage = new THREE.MeshStandardMaterial({color: col('--sage'), roughness: .95});
+  t.hemi.groundColor = col('--ground'); t.hemi.intensity = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' || document.documentElement.dataset.theme === 'dark' ? .7 : .95;
+  const now = performance.now(), wR = d => Math.max(3.2, 17 - d * 4.2);
+  const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  // ground
+  const gR = Math.max(420, RX * maxD + 300);
+  // a wide field with gently varied colour that fades into the sky
+  const gSize = gR * 12, gg = new THREE.PlaneGeometry(gSize, gSize, 120, 120); gg.rotateX(-Math.PI / 2);
+  const gc1 = col('--grass1'), gc2 = col('--grass2'), gc3 = col('--fieldfar'), tmp = new THREE.Color(), gp = gg.attributes.position, gcol = [];
+  for (let i = 0; i < gp.count; i++) {
+    const x = gp.getX(i), z = gp.getZ(i), d = Math.hypot(x, z) / (gSize / 2);
+    const n = .5 + .25 * Math.sin(x * .011 + Math.cos(z * .007) * 2) + .25 * Math.sin(z * .013 + Math.sin(x * .005) * 3);
+    tmp.copy(gc1).lerp(gc2, n * .7).lerp(gc3, Math.min(1, d * 1.4)); gcol.push(tmp.r, tmp.g, tmp.b);
+  }
+  gg.setAttribute('color', new THREE.Float32BufferAttribute(gcol, 3));
+  const gt = texRep(grassTex(), gSize / 70, gSize / 70);
+  const ground = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1, map: gt, bumpMap: gt, bumpScale: 1.2}));
+  ground.receiveShadow = true; g.add(ground);
+  fadeOut(ground.material, gR * 1.05, gR * 2.6);     // the field melts into the sky instead of ending in an edge
+  const knoll = new THREE.Mesh(new THREE.SphereGeometry(gR * .55, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({color: col('--grass1').multiplyScalar(1.2), roughness: 1, map: gt}));
+  knoll.scale.y = .05; knoll.receiveShadow = true; g.add(knoll);
+  t.scene.fog = new THREE.Fog(col('--sky3'), 4000, 9000); t.gR = gR;
+  // trunk and roots
+  const w0 = wR(0) * 1.35;
+  const trunk = mesh(new THREE.CylinderGeometry(w0, w0 * 1.7, TH, 18, 6), barkTrunk); trunk.position.y = TH / 2;
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2 + .3, r = rnd(root.id + 'root' + i);
+    const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 22, 0), new THREE.Vector3(Math.sin(a) * 40, 4, Math.cos(a) * 40), new THREE.Vector3(Math.sin(a) * (80 + r() * 60), -4, Math.cos(a) * (80 + r() * 60)));
+    mesh(new THREE.TubeGeometry(c, 10, 7 - i % 2 * 2, 6), bark);
+  }
+  // a few stones and tufts so the ground is not empty
+  for (let i = 0; i < 9; i++) {
+    const r = rnd('stone' + i), a = r() * Math.PI * 2, d = 180 + r() * (gR - 230);
+    const m = mesh(leafBlob(5 + r() * 9, 'stone' + i), stoneMat);
+    m.position.set(Math.sin(a) * d, 3, Math.cos(a) * d); m.scale.y = .55; m.rotation.y = r() * 3;
+  }
+  for (const p of state.people) {
+    if (!L[p.id]) continue;
+    const C = P(p.id), d = L[p.id].d, isNew = p.id === fresh, r = rnd(p.id);
+    if (p.parent != null && L[p.parent]) {
+      const A = P(p.parent), w = wR(d - 1) * .82;
+      const curve = new THREE.CubicBezierCurve3(A, A.clone().add(new THREE.Vector3(0, SY * .5, 0)), C.clone().lerp(A, .25).setY(C.y - SY * .18), C);
+      const br = mesh(taperTube(new THREE.TubeGeometry(curve, 28, w * 1.25, 8), curve, 28, 8, .5), bark);
+      const knot = mesh(new THREE.SphereGeometry(w * 1.08, 10, 8), bark); knot.position.copy(C);
+      if (isNew) { br.geometry.setDrawRange(0, 0); t.grow.push({mesh: br, t0: now, ms: 1100}); knot.scale.setScalar(.001); t.grow.push({mesh: knot, t0: now + 900, ms: 300, scale: true}); }
+    }
+    // foliage crown (everyone above the trunk)
+    if (p.parent != null) {
+      const crown = new THREE.Group(); crown.position.copy(C); g.add(crown);
+      const n = 5 + Math.floor(r() * 3);
+      for (let i = 0; i < n; i++) {
+        const a = r() * Math.PI * 2, rr = 22 + r() * 34, s = 26 + r() * 22;
+        const m = new THREE.Mesh(leafBlob(s, p.id + i), p.died && i % 2 ? sage : leafMats[i % 3]);
+        m.castShadow = m.receiveShadow = true;
+        m.position.set(Math.sin(a) * rr, 30 + r() * 38 - (i === 0 ? 12 : 0), Math.cos(a) * rr); m.rotation.set(r() * 3, r() * 3, 0);
+        crown.add(m);
+        for (let k = 0; k < 3; k++) {             // blossoms sitting on the leaf clump's surface
+          const d = new THREE.Vector3(r() - .5, r() * .9 - .1, r() - .5).normalize();
+          const b = new THREE.Mesh(blossomGeo(), blossomMats[(i + k) % 3]); b.position.copy(m.position).addScaledVector(d, s * .93); b.lookAt(b.position.clone().add(d)); crown.add(b);
+        }
+      }
+      if (isNew) { crown.scale.setScalar(.001); t.grow.push({mesh: crown, t0: now + 800, ms: 650, scale: true}); }
+    }
+    t.nodes[p.id] = {pos: C, anchor: C.clone().add(new THREE.Vector3(0, p.parent == null ? -10 : 6, 0))};
+  }
+  // bushes around the tree, some in flower
+  const rb = rnd('bushes' + root.id);
+  for (let i = 0; i < 11; i++) {
+    const a = rb() * Math.PI * 2, d = 190 + rb() * gR * 1.15, bush = new THREE.Group(), sz = 16 + rb() * 18;
+    bush.position.set(Math.sin(a) * d, 0, Math.cos(a) * d); g.add(bush);
+    for (let k = 0; k < 4 + Math.floor(rb() * 3); k++) {
+      const s = sz * (.55 + rb() * .5), m = new THREE.Mesh(leafBlob(s, 'bush' + i + k), leafMats[k % 3]);
+      m.position.set((rb() - .5) * sz * 1.6, s * .55, (rb() - .5) * sz * 1.6); m.scale.y = .8; m.castShadow = m.receiveShadow = true; bush.add(m);
+      if (i % 3 === 0) for (let q = 0; q < 3; q++) {
+        const dd = new THREE.Vector3(rb() - .5, rb() * .8, rb() - .5).normalize();
+        const b = new THREE.Mesh(blossomGeo(), blossomMats[q]); b.position.copy(m.position).addScaledVector(dd, s * .9); b.lookAt(b.position.clone().add(dd)); bush.add(b);
+      }
+    }
+  }
+  // butterflies looping around the tree at different heights
+  t.flies = [];
+  const rf = rnd('flies'), wingTex = butterflyTex();
+  FLY.forEach((c, i) => {
+    const bf = new THREE.Group(), mat = new THREE.MeshStandardMaterial({color: new THREE.Color(c[0]), map: wingTex, alphaTest: .4, transparent: !wingTex, side: THREE.DoubleSide, roughness: .7});
+    const wg = new THREE.PlaneGeometry(16, 13); wg.rotateX(-Math.PI / 2); wg.translate(8, 0, 0);
+    const l = new THREE.Group(), rr = new THREE.Group(), wl = new THREE.Mesh(wg, mat), wr = new THREE.Mesh(wg, mat);
+    wl.scale.x = -1; l.add(wl); rr.add(wr);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(.7, .5, 9, 6), new THREE.MeshStandardMaterial({color: 0x2b2119})); body.rotation.x = Math.PI / 2;
+    bf.add(l, rr, body); bf.scale.setScalar(1.5); g.add(bf);
+    t.flies.push({g: bf, l, r: rr, R: 120 + rf() * (RX * Math.max(1, maxD) + 60), h: TH * .6 + rf() * (maxD * SY + 60), sp: (.00018 + rf() * .00022) * (i % 2 ? 1 : -1), ph: rf() * 6});
+  });
+  for (const p of state.people) {
+    const sp = p.spouse && t.nodes[p.spouse]; if (!sp) continue;
+    t.nodes[p.id] = {pos: sp.pos, anchor: sp.anchor, pair: p.spouse}; (sp.partners ||= []).push(p.id);
+  }
+  // frame the camera when the tree changes size
+  const top = TH + maxD * SY + 110, span = RX * maxD + 140;
+  const av = t.avail || {w: stage.clientWidth, h: stage.clientHeight}, shrink = av.h / Math.max(1, stage.clientHeight);
+  const fov = t.camera.fov * Math.PI / 180, need = Math.max(top / 2 / Math.tan(fov / 2) / shrink, span / Math.tan(fov / 2) / Math.max(.6, av.w / Math.max(1, stage.clientHeight))) * 1.18;
+  t.fit = need; t.fitY = top * .46;
+  const sk = maxD + ':' + leaves[root.id];
+  if (sk !== t.sizeKey) { t.sizeKey = sk; t.g.dist = t.fit; t.g.target.set(0, t.fitY, 0); }
+  // name tags
+  const box = $('#labels'); box.innerHTML = '';
+  for (const p of state.people) {
+    const b = document.createElement('button'); b.className = 'tag'; b.dataset.id = p.id; b.type = 'button';
+    b.innerHTML = '<i></i><span><b></b><small></small></span>';
+    if (p.id === fresh && p.parent != null) { b.classList.add('new'); setTimeout(() => b.classList.remove('new'), reduce.matches ? 0 : 1450); }
+    box.append(b); if (t.nodes[p.id]) t.nodes[p.id].tag = b;
+  }
+}
+
+function render3D() {
+  const t = T;
+  const key = state.people.map(p => p.id + '>' + (p.parent ?? '') + '~' + (p.spouse || '') + (p.died ? '†' : '')).join(',') + '|' + document.documentElement.dataset.theme + (matchMedia('(prefers-color-scheme: dark)').matches ? 'd' : 'l');
+  if (key !== t.key || fresh) { t.key = key; build3D(); }
+  const q = $('#find').value.trim().toLowerCase();
+  $('#labels').classList.toggle('compact', avatarsOnly);
+  for (const b of $('#labels').children) {
+    const p = byId(b.dataset.id); if (!p) continue;
+    paintAvatar(b.querySelector('i'), p);
+    b.querySelector('b').textContent = p.name || 'Unnamed';
+    const sub = years(p);
+    b.querySelector('small').textContent = sub; b.querySelector('small').hidden = !sub;
+    b.setAttribute('aria-label', p.name || 'Unnamed');
+    b.classList.toggle('sel', p.id === sel); b.classList.toggle('gone', !!p.died);
+    b.classList.toggle('hit', !!q && nm(p).toLowerCase().includes(q));
+    b.classList.toggle('pt', !!p.spouse);
+  }
+  for (const b of $('#labels').children) b._w = b.offsetWidth || 160;
+}
+function focus3D(id) {
+  const n = T && T.nodes[id]; if (!n) return;
+  T.g.target.copy(n.pos).setY(n.pos.y + 20); T.g.dist = Math.min(T.g.dist, T.fit * .75); T.idle = performance.now();
+}
+
+$('#labels').addEventListener('click', e => { const b = e.target.closest('.tag'); if (b) select(b.dataset.id); });
+$('#recenter').addEventListener('click', () => { if (!T) return; T.g.target.set(0, T.fitY, 0); T.g.dist = T.fit; T.g.phi = 1.2; T.idle = performance.now(); });
+function setView(v, keep) {
+  mode3d = v === '3d' && !!T;
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === '3d') === mode3d)));
+  if (keep) try { localStorage.setItem(LS + '-view', mode3d ? '3d' : 'flat'); } catch {}
+  if (typeof hcId !== 'undefined' && hcId) { if (hcEdit) commitCard(); hideCard(true); }
+  if (T) T.key = ''; render();
+}
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) setView(b.dataset.v, true); });
+try { avatarsOnly = localStorage.getItem(LS + '-avatars') === '1'; } catch {}
+$('#avBtn').setAttribute('aria-pressed', String(avatarsOnly));
+$('#avBtn').addEventListener('click', () => {
+  avatarsOnly = !avatarsOnly; $('#avBtn').setAttribute('aria-pressed', String(avatarsOnly));
+  try { localStorage.setItem(LS + '-avatars', avatarsOnly ? '1' : '0'); } catch {}
+  if (hcId) { if (hcEdit) commitCard(); hideCard(true); }
+  render();
+});
+let wantView = '3d';
+try { if (localStorage.getItem(LS + '-view') === 'flat') wantView = 'flat'; } catch {}
+try { T = init3D(); } catch (err) { T = null; }
+if (T) {
+  const rethem = () => { T.key = ''; render(); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rethem);
+  new MutationObserver(rethem).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+} else {
+  const b3 = document.querySelector('.seg [data-v="3d"]'); b3.disabled = true; b3.title = "3D isn't available in this browser";
+}
+mode3d = wantView === '3d' && !!T;
+document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === '3d') === mode3d)));
+
+// ---------- the sign at the foot of the tree ----------
+// ---------- sky and hills ----------
+const isDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
+function drawScene() {
+  const sc = $('#scene'), m = sc.parentElement, w = m.clientWidth, h = m.clientHeight; if (!w || !h) return;
+  const r = rnd('sky'), dark = isDark(), f = n => n.toFixed(1), H0 = Math.round(h - Math.max(130, h * .22));
+  let o = `<defs>
+    <radialGradient id="sunG"><stop offset="0" stop-color="#fffdf2" stop-opacity=".95"/><stop offset=".08" stop-color="#fff7da" stop-opacity=".8"/><stop offset=".35" stop-color="#fff2c8" stop-opacity=".28"/><stop offset="1" stop-color="#fff2c8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hazeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky3)" stop-opacity="0"/><stop offset="1" style="stop-color:var(--sky3)" stop-opacity=".9"/></linearGradient>
+    <linearGradient id="fieldG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--fieldfar)"/><stop offset="1" style="stop-color:var(--fieldnear)"/></linearGradient>
+    <filter id="cloudF" x="-40%" y="-80%" width="180%" height="260%"><feTurbulence type="fractalNoise" baseFrequency=".009 .02" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="80" xChannelSelector="R" yChannelSelector="A"/><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="fieldTex" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".6 .04" numOctaves="3" seed="2" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.8 1.05" result="a"/><feComposite in="a" in2="SourceGraphic" operator="in" result="t"/><feFlood flood-color="#0b1606" flood-opacity=".28"/><feComposite in2="t" operator="in" result="s"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="s"/></feMerge></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+    <filter id="leafyS" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="3" seed="11" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G" result="shape"/><feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="3" result="fine"/><feColorMatrix in="fine" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 1.25" result="speck"/><feComposite in="speck" in2="shape" operator="in" result="specks"/><feFlood flood-color="#0c1408" flood-opacity=".22"/><feComposite in2="specks" operator="in" result="shade"/><feMerge><feMergeNode in="shape"/><feMergeNode in="shade"/></feMerge></filter>
+    ${[['#f6c6d4', 0], ['#fbf8f0', 1], ['#f3e2a0', 2]].map(([c, k]) => `<g id="sb${k}">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(Math.cos(a * Math.PI / 180) * 2.2).toFixed(2)}" cy="${(Math.sin(a * Math.PI / 180) * 2.2).toFixed(2)}" r="2" fill="${c}"/>`).join('')}<circle r="1.2" fill="#e9b83c"/></g>`).join('')}
+  </defs>`;
+  if (dark) {
+    for (let i = 0; i < 140; i++) o += `<circle class="star${i % 9 ? '' : ' twinkle'}" cx="${f(r() * w)}" cy="${f(r() * H0 * .9)}" r="${f(.35 + r() * .8)}" opacity="${f(.35 + r() * .6)}" style="animation-delay:${f(-r() * 4)}s"/>`;
+    o += `<circle cx="${f(w * .8)}" cy="${f(h * .16)}" r="${f(Math.min(w, h) * .2)}" fill="url(#sunG)" opacity=".14"/><circle cx="${f(w * .8)}" cy="${f(h * .16)}" r="11" fill="#eeebdd" opacity=".9"/>`;
+  } else {
+    for (let i = 0; i < 90; i++) { const y = r() * H0 * .42, a = (1 - y / (H0 * .42)) * .75; o += `<circle class="star${i % 7 ? '' : ' twinkle'}" cx="${f(r() * w)}" cy="${f(y)}" r="${f(.4 + r() * .8)}" opacity="${f(a * (.4 + r() * .6))}" style="animation-delay:${f(-r() * 4)}s"/>`; }
+    o += `<circle cx="${f(w * .8)}" cy="${f(h * .14)}" r="${f(Math.max(w, h) * .38)}" fill="url(#sunG)"/>`;
+  }
+  for (let i = 0; i < 5; i++) {
+    const y = 60 + r() * H0 * .45, s = .7 + r() * .9, dur = 260 + r() * 200;
+    let e = ''; for (let k = 0; k < 6; k++) e += `<ellipse cx="${f((r() - .5) * 260)}" cy="${f((r() - .5) * 22)}" rx="${f(70 + r() * 130)}" ry="${f(14 + r() * 16)}"/>`;
+    o += `<g class="drift" style="animation-duration:${f(dur)}s;animation-delay:${f(-r() * dur)}s"><g class="cloud" filter="url(#cloudF)" transform="translate(0 ${f(y)}) scale(${f(s)})">${e}</g></g>`;
+  }
+  // distant tree line, haze above the horizon, then the field
+  let tl = `M0 ${H0}`;
+  for (let x = 0; x <= w + 8; x += 5) { const y = H0 - 6 - (Math.sin(x * .045) + Math.sin(x * .013 + 1) * 1.6 + Math.sin(x * .17) * .5 + 1.8) * 5 - r() * 4; tl += `L${x} ${f(y)}`; }
+  tl += `L${w} ${H0 + 2}L0 ${H0 + 2}Z`;
+  let blades = '';
+  for (let x = 0; x < w; x += 2.2) { const b = h - r() * 10, ht = 8 + r() * 16, lean = (r() - .5) * 6; blades += `M${f(x)} ${f(b + 4)}q${f(lean * .3)} ${f(-ht * .6)} ${f(lean)} ${f(-ht)}`; }
+  const bush = (cx, by, sz, flowers) => {
+    let a = '', b = '', c = '', fl = '';
+    for (let i = 0; i < 9; i++) a += `<circle cx="${f(cx + (r() - .5) * sz * 2)}" cy="${f(by - sz * .45 + (r() - .5) * sz * .5)}" r="${f(sz * (.32 + r() * .22))}"/>`;
+    for (let i = 0; i < 6; i++) b += `<circle cx="${f(cx - sz * .1 + (r() - .5) * sz * 1.6)}" cy="${f(by - sz * .7 + (r() - .5) * sz * .4)}" r="${f(sz * (.22 + r() * .16))}"/>`;
+    for (let i = 0; i < 4; i++) c += `<circle cx="${f(cx - sz * .3 + (r() - .5) * sz)}" cy="${f(by - sz * .95 + (r() - .5) * sz * .3)}" r="${f(sz * (.1 + r() * .1))}"/>`;
+    if (flowers) for (let i = 0; i < Math.round(sz / 6); i++) fl += `<use href="#sb${i % 3}" x="${f(cx + (r() - .5) * sz * 1.8)}" y="${f(by - sz * .6 + (r() - .5) * sz * .8)}"/>`;
+    return `<ellipse cx="${f(cx)}" cy="${f(by)}" rx="${f(sz * 1.2)}" ry="${f(sz * .18)}" fill="#000" opacity=".18" filter="url(#soft)"/><g filter="url(#leafyS)"><g fill="var(--fol1)">${a}</g><g fill="var(--fol2)">${b}</g><g fill="var(--fol3)">${c}</g></g>${fl}`;
+  };
+  let bushes = '';
+  for (let i = 0; i < 7; i++) bushes += bush(r() * w, H0 + 6 + r() * 10, 8 + r() * 8, false);
+  bushes += bush(w * .05, h - 4, Math.min(80, w * .07), true) + bush(w * .2, h + 6, Math.min(46, w * .045), true);
+  bushes += bush(w * .94, h - 2, Math.min(90, w * .075), true) + bush(w * .79, h + 4, Math.min(40, w * .04), false);
+  o += `<g class="hills"><path d="${tl}" fill="var(--treeline)" filter="url(#soft)"/><rect x="0" y="${H0 - 60}" width="${w}" height="62" fill="url(#hazeG)"/>
+    <rect x="0" y="${H0}" width="${w}" height="${h - H0}" fill="url(#fieldG)" filter="url(#fieldTex)"/>${bushes}
+    <path d="${blades}" fill="none" stroke="var(--grass3)" stroke-width="1" stroke-linecap="round" opacity=".55"/></g>`;
+  sc.setAttribute('viewBox', `0 0 ${w} ${h}`); sc.classList.toggle('night', dark); sc.innerHTML = o;
+}
+new ResizeObserver(() => drawScene()).observe($('.main'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawScene);
+new MutationObserver(drawScene).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+
+// ---------- butterflies (flat view; the 3D scene has its own) ----------
+const FLY = [['#e9963f', '#b9612a'], ['#f4efe2', '#cfc6b2'], ['#78aee6', '#3f78b8'], ['#f1cf55', '#c99f2e'], ['#e6a0bf', '#c06a92']];
+let flies = [];
+function makeFlyers() {
+  const sv = $('#flyers'), r = rnd('flutter'); let o = '';
+  flies = FLY.map((c, i) => ({ax: .18 + r() * .2, ay: .1 + r() * .12, w1: .00019 + r() * .00016, w2: .00031 + r() * .00022, p1: r() * 6, p2: r() * 6, cx: .25 + r() * .5, cy: .3 + r() * .35, s: .9 + r() * .5}));
+  for (const [i, c] of FLY.entries()) {
+    const wing = `<path d="M0 0C-5-11-17-12-15-3C-14 2-7 3 0 0Z" fill="${c[0]}"/><path d="M0 0C-4 5-11 10-8 12C-4 13-1 6 0 0Z" fill="${c[1]}"/><circle cx="-10" cy="-4" r="1.6" fill="#fff" opacity=".7"/>`;
+    o += `<g id="fly${i}"><g class="flap" style="animation-duration:${(.14 + i * .015).toFixed(3)}s">${wing}<g transform="scale(-1 1)">${wing}</g></g><ellipse rx="1.1" ry="5.5" fill="#2b2119"/></g>`;
+  }
+  sv.innerHTML = o;
+}
+function moveFlyers(now) {
+  const sv = $('#flyers'), off = !!(T && mode3d); sv.classList.toggle('off', off);
+  if (!off && !document.hidden) {
+    const w = sv.clientWidth, h = sv.clientHeight, t = reduce.matches ? 0 : now;
+    flies.forEach((f, i) => {
+      const x = w * (f.cx + f.ax * Math.sin(t * f.w1 + f.p1) + f.ax * .3 * Math.sin(t * f.w1 * 3.1 + f.p2));
+      const y = h * (f.cy + f.ay * Math.sin(t * f.w2 + f.p2) + .03 * Math.sin(t * .004 + f.p1));
+      const dx = Math.cos(t * f.w1 + f.p1) * f.w1 * 1e4, tilt = Math.max(-35, Math.min(35, dx * 9));
+      const g = document.getElementById('fly' + i); if (g) g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${tilt.toFixed(1)}) scale(${f.s.toFixed(2)})`);
+    });
+  }
+  requestAnimationFrame(moveFlyers);
+}
+makeFlyers(); requestAnimationFrame(moveFlyers);
+
+function signBand() {   // how far down the two corner signs reach
+  const a = $('#bar'); return a ? a.offsetTop + a.offsetHeight + 14 : 0;
+}
+const menu = $('#menu'), menuBtn = $('#menuBtn');
+const setMenu = open => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); };
+menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+document.addEventListener('pointerdown', e => { if (!menu.hidden && !e.target.closest('.opt')) setMenu(false); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
+$('#recenter').addEventListener('click', () => setMenu(false));
+
+// ---------- open a local GEDCOM file ----------
+// "ancestors" draws the ancestors of the file's first person (usually the home person), up to GED_GENERATIONS.
+// "family" draws the descendants of that person's earliest father-line ancestor, with every spouse and all siblings.
+const GED_GENERATIONS = 8, GED_MAX_PEOPLE = 400;
+function parseGedcom(text) {       // the INDI and FAM records, with only the lines this tree uses
+  const recs = {}; let rec = null, sub = '';
+  for (const line of text.replace(/^﻿/, '').split(/\r?\n/)) {
+    const m = line.match(/^\s*(\d+)\s+(?:(@[^@]+@)\s+)?(\S+)(?:\s(.*))?$/); if (!m) continue;
+    const [, lv, id, tag, val = ''] = m;
+    if (lv === '0') { rec = id && (tag === 'INDI' || tag === 'FAM') ? (recs[id] = {tag, name: '', famc: '', husb: '', wife: '', fams: [], chil: [], dead: false, BIRT: {}, DEAT: {}, educ: [], occu: [], homes: [], notes: []}) : null; continue; }
+    if (!rec) continue;
+    if (lv === '1') {
+      sub = tag;
+      if (tag === 'NAME' && !rec.name) rec.name = val.replace(/\//g, ' ').replace(/\s+/g, ' ').trim();
+      if (tag === 'FAMC' && !rec.famc) rec.famc = val.trim();
+      if (tag === 'HUSB' || tag === 'WIFE') rec[tag.toLowerCase()] = val.trim();
+      if (tag === 'FAMS' || tag === 'CHIL') rec[tag.toLowerCase()].push(val.trim());
+      if (tag === 'DEAT' || tag === 'BURI') rec.dead = true;
+      if ((tag === 'EDUC' || tag === 'OCCU') && val.trim()) rec[tag.toLowerCase()].push(val.trim());
+      if (tag === 'RESI') rec.homes.push({});
+      if (tag === 'NOTE') { if (val.startsWith('@')) sub = 'NOTE-LINK'; else rec.notes.push(val); }   // shared note records are skipped
+    } else if (lv === '2' && (sub === 'BIRT' || sub === 'DEAT') && (tag === 'DATE' || tag === 'PLAC') && !rec[sub][tag]) rec[sub][tag] = val.trim();
+    else if (lv === '2' && sub === 'RESI' && (tag === 'ADDR' || tag === 'DATE')) rec.homes.at(-1)[tag] = val.trim();
+    // A note's CONT lines are mostly wrapped text, so join them with a space;
+    // start a new line only where a labelled part begins, like "UNCERTAIN:" or "USF (S18):".
+    else if (lv === '2' && sub === 'NOTE' && rec.notes.length && (tag === 'CONT' || tag === 'CONC'))
+      rec.notes[rec.notes.length - 1] += (tag === 'CONC' ? '' : /^[A-Z][A-Z0-9.' ]*[A-Z0-9]( \([^)]*\))?:/.test(val) ? '\n' : ' ') + val;
+  }
+  return recs;
+}
+const gedYear = d => {   // a GEDCOM date as a short year: 1934, c. 1934, 1957/65, bef. 1965, aft. 1950
+  const ys = (d || '').match(/\d{4}/g) || [], y = ys[0] || '';
+  if (/^BET/i.test(d) && ys[1]) return y + '/' + (ys[1].slice(0, 2) === y.slice(0, 2) ? ys[1].slice(2) : ys[1]);
+  return !y ? '' : /^(ABT|EST|CAL)/i.test(d) ? 'c. ' + y : /^BEF/i.test(d) ? 'bef. ' + y : /^AFT/i.test(d) ? 'aft. ' + y : y;
+};
+function gedcomToState(text, title, kind, start) {   // start: a GEDCOM id to begin from; else the file's first person
+  const recs = parseGedcom(text), isIndi = gid => recs[gid] && recs[gid].tag === 'INDI';
+  const first = isIndi(start) ? start : Object.keys(recs).find(isIndi);
+  if (!first) return null;
+  const people = [], used = new Set();
+  const person = (gid, extra) => {                                     // one card; someone met twice gets a copy
+    const r = recs[gid], base = gid.replace(/[^\w-]/g, ''); let id = base, n = 1;
+    while (used.has(id)) id = base + '_' + ++n;
+    used.add(id);
+    const homes = r.homes.filter(h => h.ADDR).map(h => h.ADDR + (h.DATE ? ` (${h.DATE})` : ''));
+    const note = [   // one paragraph per kind of fact, then the file's own notes
+      [r.BIRT.PLAC && `Born in ${r.BIRT.PLAC}.`, r.DEAT.PLAC && `Died in ${r.DEAT.PLAC}.`].filter(Boolean).join(' '),
+      r.educ.length && 'Education: ' + r.educ.join('; '),
+      r.occu.length && 'Work: ' + r.occu.join('; '),
+      homes.length && 'Homes: ' + homes.join('; '),
+      ...r.notes
+    ].filter(Boolean).join('\n\n');
+    const p = Object.assign({id, name: r.name || 'Unnamed', born: gedYear(r.BIRT.DATE), died: gedYear(r.DEAT.DATE) || (r.dead ? '?' : ''), note}, extra);
+    people.push(p); return p;
+  };
+  if (kind === 'ancestors') {
+    const add = (gid, child, gen) => {
+      if (!isIndi(gid)) return;
+      const p = person(gid, {parent: child}), fam = recs[recs[gid].famc];
+      if (fam && gen < GED_GENERATIONS) { add(fam.husb, p.id, gen + 1); add(fam.wife, p.id, gen + 1); }
+    };
+    add(first, null, 1);
+    return {title, sample: false, mode: 'ancestors', people};
+  }
+  // family: climb the father's line (else the mother's), leaving room below for two generations after the first person
+  let top = first;
+  for (let up = 0; up < GED_GENERATIONS - 3; up++) {
+    const fam = recs[recs[top].famc], next = fam && [fam.husb, fam.wife].find(isIndi);
+    if (!next) break;
+    top = next;
+  }
+  const queue = [{gid: top, parent: null, gen: 1}];                   // breadth first, so whole generations come in together
+  while (queue.length && people.length < GED_MAX_PEOPLE) {
+    const {gid, parent, otherParent, gen} = queue.shift(), seen = new Set();
+    const p = person(gid, {parent, otherParent});
+    for (const fam of recs[gid].fams.map(f => recs[f]).filter(Boolean)) {   // each marriage: the spouse, then their children
+      const spouse = fam.husb === gid ? fam.wife : fam.husb, pt = isIndi(spouse) ? person(spouse, {spouse: p.id}) : null;
+      if (gen < GED_GENERATIONS) for (const c of fam.chil) if (isIndi(c) && !seen.has(c)) { seen.add(c); queue.push({gid: c, parent: p.id, otherParent: pt && pt.id, gen: gen + 1}); }
+    }
+  }
+  return {title, sample: false, people};
+}
+let gedKind = 'ancestors';
+let gedSource = gedEmbedded.trim() ? {text: gedEmbedded, title: state.title} : null;   // the packaged file, or the last one opened (until reload)
+const gedId = p => p && '@' + p.id.replace(/_\d+$/, '') + '@';                  // tree id back to GEDCOM id (copies end _2, _3…)
+const inGedSource = p => !!(gedSource && p && gedSource.text.includes(`0 ${gedId(p)} INDI`));
+function drawGedcom(text, title, kind, start) {
+  const next = gedcomToState(text, title, kind, start);
+  if (!next) { $('#status').textContent = 'No people found in ' + title; return; }
+  if (hcId) hideCard(true);
+  snap(); state = next; sel = null; fresh = null; setMenu(false); render(); save();
+  if (!(T && mode3d)) stage.scrollTo({left: (stage.scrollWidth - stage.clientWidth) / 2, top: stage.scrollHeight});
+}
+function openGedcom(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    gedSource = {text: String(reader.result), title: file.name.replace(/\.(ged|gedcom)$/i, '')};
+    drawGedcom(gedSource.text, gedSource.title, gedKind);
+  };
+  reader.onerror = () => { $('#status').textContent = "Couldn't read " + file.name; };
+  reader.readAsText(file);
+}
+$('#gedBtn').addEventListener('click', () => { gedKind = 'ancestors'; $('#gedFile').click(); });
+$('#gedDescBtn').addEventListener('click', () => { gedKind = 'family'; $('#gedFile').click(); });
+$('#gedFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openGedcom(f); });
+
+// ---------- hover card (view + edit in place) ----------
+const hc = $('#hc'); let hcPhoto, hcId = null, hcAnchor = null, hcEdit = false, hcPin = false, hcDel = false, hcShowT = 0, hcHideT = 0;
+const anchorFor = id => T && mode3d ? $(`#labels .tag[data-id="${CSS.escape(id)}"]`) : svg.querySelector(`.node[data-id="${CSS.escape(id)}"]`);
+function fillCard() {
+  const p = byId(hcId); if (!p) return hideCard(true);
+  hc.classList.toggle('editing', hcEdit);
+  if (hcEdit) {
+    const c = can(p), gone = removalSet(p.id), lockRoot = !p.spouse && p.parent == null && kids(p.id).length > 0;
+    hc.innerHTML = `<form class="hc-form" aria-label="Edit details">
+      <div class="ph-row"><label class="ph-av" title="Upload a photo"><div class="hc-av ph-prev"></div><span class="ph-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg></span><input type="file" accept="image/*" class="vh" aria-label="Upload a photo"></label><div class="ph-btns"><button type="button" class="chip" data-hc="rmphoto">Remove photo</button><span class="ph-msg" aria-live="polite"></span></div></div>
+      <label class="f"><span>Name</span><input name="name" autocomplete="off"></label>
+      <div class="two"><label class="f"><span>Born</span><input name="born" inputmode="numeric" placeholder="Year"></label>
+      <label class="f"><span>Died</span><input name="died" inputmode="numeric" placeholder="Year"></label></div>
+      <label class="f"><span>Notes</span><textarea name="note" rows="2" placeholder="A story, a place, a recipe…"></textarea></label>
+      <div class="addrow"><span>Add</span>${ADD.filter(([k]) => c[k]).map(([k, l]) => `<button type="button" class="chip add" data-add="${k}">+ ${addLabel(k, l)}</button>`).join('')}</div>
+      <div class="hc-acts ed"><button type="button" class="warn ghost" data-hc="del"${lockRoot ? ' disabled title="Remove their children first"' : ''} data-n="${gone.length}">Delete</button><span class="sp"></span><button type="button" data-hc="cancel">Cancel</button><button class="pri" type="submit">Save</button></div>
+      </form>`;
+    const f = hc.querySelector('form'); for (const k of ['name', 'born', 'died', 'note']) f.elements[k].value = p[k] || '';
+    hcPhoto = undefined; showPendingPhoto(p);
+    return;
+  }
+  const ps = parentsOf(p), pts = p.spouse ? [byId(p.spouse)].filter(Boolean) : partnersOf(p.id), c = can(p);
+  const rows = [];
+  if (!p.spouse && ps.length) rows.push(ancestorsMode() ? ['Child', ps.slice(0, 1)] : ['Parents', ps]);
+  if (pts.length) rows.push([p.spouse ? 'Partner of' : pts.length > 1 ? 'Partners' : 'Partner', pts]);
+  const sb = siblingsOf(p); if (sb.length) rows.push([ancestorsMode() ? 'Partner' : 'Siblings', sb]);
+  const ch = childrenOf(p); if (ch.length) rows.push([ancestorsMode() ? 'Parents' : 'Children', ch]);
+  hc.innerHTML = `<div class="hc-hd"><div class="hc-av"></div><div class="hc-id"><div class="hc-nm"></div><div class="hc-yr"></div><p class="hc-note"></p></div><button class="hc-ed" data-hc="edit" aria-label="Edit, add relatives or delete" title="Edit"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button></div>
+    <dl></dl>`;
+  const av = hc.querySelector('.hc-av'); paintAvatar(av, p); av.classList.toggle('gone', !!p.died);
+  hc.querySelector('.hc-nm').textContent = nm(p);
+  hc.querySelector('.hc-yr').textContent = p.born || p.died ? (p.died ? `${p.born || '?'} – ${p.died}` : `Born ${p.born}`) : 'Years not added';
+  const dl = hc.querySelector('dl'); dl.hidden = !rows.some(([, v]) => v != null);
+  for (const [k, v] of rows) {
+    if (v == null) continue;
+    const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k;
+    if (typeof v === 'string') dd.textContent = v;
+    else {                                   // people as chips that jump to that person
+      dd.className = 'pchips';
+      for (const q of v) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pchip' + (q.died ? ' gone' : ''); b.dataset.go = q.id;
+        b.setAttribute('aria-label', 'Go to ' + nm(q));
+        const t = document.createElement('span'); t.textContent = nm(q);
+        b.append(t); dd.append(b);
+      }
+    }
+    dl.append(dt, dd);
+  }
+  const note = hc.querySelector('.hc-note'); note.textContent = p.note || ''; note.hidden = !p.note;
+  if (inGedSource(p)) dl.insertAdjacentHTML('afterend', `<div class="hc-acts addrow"><button type="button" data-hc="gedfam" title="Redraw the tree: this person's family, from their earliest father-line ancestor">Family from here</button><button type="button" data-hc="gedanc" title="Redraw the tree: this person's ancestors">Ancestors from here</button></div>`);
+}
+function showPendingPhoto(p) {
+  const prev = hc.querySelector('.ph-prev'); if (!prev) return;
+  const shown = hcPhoto === undefined ? p : Object.assign({}, p, {photo: hcPhoto});
+  paintAvatar(prev, shown); prev.classList.toggle('gone', !!p.died);
+  const rm = hc.querySelector('[data-hc="rmphoto"]'); if (rm) rm.hidden = !photoOf(shown);
+}
+hc.addEventListener('change', async e => {
+  if (!e.target.matches('.ph-av input')) return;
+  const file = e.target.files && e.target.files[0], msg = hc.querySelector('.ph-msg'); e.target.value = '';
+  if (!file) return;
+  try { hcPhoto = await shrinkPhoto(file); msg.textContent = ''; showPendingPhoto(byId(hcId)); }
+  catch { msg.textContent = "That file couldn't be read as an image."; }
+});
+function placeCard() {
+  if (!hcId) return;
+  if (!hcAnchor || !hcAnchor.isConnected) hcAnchor = anchorFor(hcId);
+  if (!hcAnchor) return;
+  const r = hcAnchor.getBoundingClientRect(), s = stage.getBoundingClientRect(), W = hc.offsetWidth, H = hc.offsetHeight;
+  const top0 = Math.max(8, signBand()), sw = stage.clientWidth, sh = stage.clientHeight, aT = r.top - s.top, aB = r.bottom - s.top, aL = r.left - s.left, aR = r.right - s.left;
+  hc.style.maxHeight = Math.max(200, sh - top0 - 8) + 'px';
+  let x = aL + r.width / 2 - W / 2, y;
+  const fitsR = aR + 12 + W <= sw - 8, fitsL = aL - W - 12 >= 8;
+  if (hcEdit && (fitsR || fitsL)) {                            // the edit form sits beside the person
+    y = aT + r.height / 2 - H / 2; x = fitsR ? aR + 12 : aL - W - 12;
+  }
+  else if (aT - H - 12 >= top0) y = aT - H - 12;               // above
+  else if (aB + 12 + H <= sh - 8) y = aB + 12;                 // below
+  else {                                                       // beside, so the person stays visible
+    y = aT + r.height / 2 - H / 2;
+    x = aR + 12 + W <= sw - 8 ? aR + 12 : aL - W - 12 >= 8 ? aL - W - 12 : x;
+  }
+  x = Math.max(8, Math.min(sw - W - 8, x)); y = Math.max(top0, Math.min(sh - H - 8, y));
+  hc.style.transform = `translate(${Math.round(x + stage.scrollLeft)}px,${Math.round(y + stage.scrollTop)}px)`;
+}
+function showCard(id, anchor, now, edit) {
+  clearTimeout(hcHideT); clearTimeout(hcShowT);
+  if (hcEdit && hcId !== id) commitCard();
+  const go = () => {
+    if (!byId(id)) return;
+    if (hcId !== id) hcDel = false;
+    hcId = id; hcAnchor = anchor; hcEdit = !!edit; fillCard(); hc.hidden = false; placeCard();
+    requestAnimationFrame(() => { hc.classList.add('on'); placeCard(); });
+    if (hcEdit) { const i = hc.querySelector('[name="name"]'); i.focus({preventScroll: true}); i.select(); }
+  };
+  now ? go() : hcShowT = setTimeout(go, 140);
+}
+function hideCard(force) {
+  clearTimeout(hcShowT); clearTimeout(hcHideT);
+  if ((hcEdit || hcPin) && !force) return;            // a pinned card or open edit form stays put
+  const go = () => {
+    hc.classList.remove('on'); hcId = hcAnchor = null; hcEdit = hcPin = hcDel = false; setTimeout(() => { if (!hcId) hc.hidden = true; }, 160);
+    if (sel) { sel = null; render(); }
+  };
+  force ? go() : hcHideT = setTimeout(go, 260);
+}
+function commitCard() {
+  const f = hc.querySelector('form'), p = byId(hcId); if (!f || !p) return;
+  const vals = {name: f.elements.name.value.trim(), born: f.elements.born.value.trim(), died: f.elements.died.value.trim(), note: f.elements.note.value};
+  if (hcPhoto !== undefined) vals.photo = hcPhoto;
+  if (Object.keys(vals).some(k => (p[k] || '') !== vals[k])) {
+    snap(); Object.assign(p, vals); state.sample = false; render(); save();
+  }
+  hcEdit = false;
+}
+const hoverTarget = e => e.target && e.target.closest && (e.target.closest('#labels .tag') || e.target.closest('#tree .node'));
+stage.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || hcEdit || hcPin) return; const a = hoverTarget(e); if (a) showCard(a.dataset.id, a); });
+stage.addEventListener('pointerout', e => { if (e.pointerType !== 'mouse' || hcEdit || hcPin) return; const a = hoverTarget(e); if (a && !(e.relatedTarget && (a.contains(e.relatedTarget) || hc.contains(e.relatedTarget)))) hideCard(); });
+stage.addEventListener('focusin', e => { if (hcEdit || hcPin) return; const a = hoverTarget(e); if (a) showCard(a.dataset.id, a, true); });
+stage.addEventListener('focusout', e => { if (hcEdit || hcPin) return; const r = e.relatedTarget; if (!(r && (hc.contains(r) || hoverTarget({target: r})))) hideCard(); });
+hc.addEventListener('pointerenter', () => clearTimeout(hcHideT));
+hc.addEventListener('pointerleave', e => { if (!hcEdit && !hcPin && !(e.relatedTarget && hcAnchor && hcAnchor.contains(e.relatedTarget))) hideCard(); });
+document.addEventListener('pointerdown', e => {             // clicking elsewhere saves any open edit and closes a pinned card
+  if (!(hcEdit || hcPin) || hc.contains(e.target)) return;
+  if (hoverTarget(e)) return;                                // clicking a person switches the card to them instead
+  if (hcEdit) commitCard(); hideCard(true);
+}, true);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !hcId) return;
+  if (hcEdit) { hcEdit = false; fillCard(); placeCard(); hc.querySelector('[data-hc="edit"]')?.focus(); return; }
+  const a = hcAnchor; hideCard(true); a && a.focus && a.focus();
+});
+hc.addEventListener('submit', e => { e.preventDefault(); commitCard(); fillCard(); placeCard(); hc.querySelector('[data-hc="edit"]')?.focus(); });
+hc.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !hcId) return;
+  if (b.dataset.hc === 'edit') { hcEdit = true; hcPin = true; hcDel = false; fillCard(); placeCard(); const i = hc.querySelector('[name="name"]'); i.focus(); i.select(); }
+  if (b.dataset.go) {
+    const id = b.dataset.go; hcDel = false; select(id);
+    if (!(T && mode3d)) { const g = svg.querySelector(`.node[data-id="${CSS.escape(id)}"]`); if (g) scrollTo(g); }
+    return;
+  }
+  if (b.dataset.hc === 'gedfam' || b.dataset.hc === 'gedanc') {   // redraw from this person in the GEDCOM file opened earlier
+    const p = byId(hcId), kind = b.dataset.hc === 'gedfam' ? 'family' : 'ancestors';
+    drawGedcom(gedSource.text, `${gedSource.title} · ${kind === 'family' ? 'family' : 'ancestors'} of ${nm(p)}`, kind, gedId(p));
+    return;
+  }
+  if (b.dataset.hc === 'rmphoto') { hcPhoto = ''; showPendingPhoto(byId(hcId)); return; }
+  if (b.dataset.hc === 'cancel') { hcEdit = hcDel = false; hcPhoto = undefined; fillCard(); placeCard(); }
+  if (b.dataset.hc === 'del') {
+    const p = byId(hcId); if (!p) return;
+    if (!hcDel) { hcDel = true; hcPin = true; const n = +b.dataset.n || 1; b.textContent = n > 1 ? `Delete ${n} people?` : 'Delete them?'; b.classList.add('arm'); return; }
+    const gone = removalSet(p.id); snap(); editing = null; hideCard(true);
+    state.people = state.people.filter(x => !gone.includes(x.id)); state.sample = false; sel = null; render(); save();
+  }
+  if (b.dataset.add) { const id = hcId, kind = b.dataset.add; commitCard(); hideCard(true); act(kind, id); }
+});
+
+render();
+requestAnimationFrame(() => { const r = rootP(); if (r) { const g = svg.querySelector(`[data-id="${r.id}"]`); g && stage.scrollTo({left: (stage.scrollWidth - stage.clientWidth) / 2, top: stage.scrollHeight}); } });
+(async () => {
+  try { api = window.claude && await window.claude.use('artifact'); } catch { api = null; }
+  if (!api) { try { const s = JSON.parse(localStorage.getItem(LS)); if (s && Array.isArray(s.people)) { state = migrate(s); render(); } } catch {} }
+})();
+}
+</script>
+</body>
+</html>

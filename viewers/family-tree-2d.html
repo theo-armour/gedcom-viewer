@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="revised" content="2026-12-12 16:32">
+<meta name="revised" content="2026-12-13 21:25">
 <meta name="version" content="1.5.2">
 <title>Family Tree 2D</title>
 <link rel="icon" href="../favicon.ico">
@@ -286,7 +286,8 @@ const GENEALOGY = 'https://theo-armour.github.io/genealogy/';
 const FILES_FOLDER = 'GEDCOM-files/';           // left off the menu labels
 const SAMPLES_FOLDER = '../sample-ged-files/';  // in this repo, one folder up from this page
 const DEFAULT_FILE = FILES_FOLDER + 'armour-genealogy.ged';
-// Privacy: living people are left out of every file, except me (my Wiki folder).
+// Privacy: living people are left out of every file, except me (my Wiki folder),
+// and except a file opened from your own computer, which never leaves it.
 // Someone counts as living with no death or burial record and a birth in the last LIVING_YEARS.
 const ME = 'Norman-Theo-Armour-III-1947';
 const LIVING_YEARS = 110;
@@ -502,7 +503,7 @@ const makePerson = (node) => {
 
 const addOnce = (list, item) => { if (!list.includes(item)) list.push(item); };
 
-const buildData = (records) => {
+const buildData = (records, showLiving = false) => {
   const people = {};
   const families = {};
   const order = [];
@@ -530,8 +531,8 @@ const buildData = (records) => {
     p.famc.forEach((id) => addOnce(families[id].children, p.id));
     p.wiki = findWiki(p);
   });
-  // leave out living people, and every link to them
-  const hidden = new Set(order.filter((id) => isLiving(people[id], people, families) &&
+  // leave out living people, and every link to them (not in a file opened from your computer)
+  const hidden = new Set(showLiving ? [] : order.filter((id) => isLiving(people[id], people, families) &&
     !(people[id].wiki && people[id].wiki.folder === ME)));
   hidden.forEach((id) => delete people[id]);
   Object.values(families).forEach((fam) => {
@@ -1666,7 +1667,7 @@ const setRoot = (id) => {
 
 const showText = (text) => {
   state.records = parseGedcom(text);
-  Object.assign(state, buildData(state.records));
+  Object.assign(state, buildData(state.records, isLocal(settings.file)));
   if (!state.order.length) {
     state.rootId = null;
     $('viewport').innerHTML = '';
