@@ -20,7 +20,7 @@ Two family tree viewers for [GEDCOM files](#whats-a-gedcom-file), the standard e
 * Full screen: the ⛶ button at the tree's top right, or the F key, shows the tree alone; Esc leaves
 * Shows Wiki portraits in the tree boxes and the fan
 * Links that open the tree on a person, e.g. `#wiki=Ida-Watkins-Shirk-1864-1951` or `#root=@I08@`, with `&layout=`, `&siblings=1`, `&spouses=0` and `&file=` if wanted (no `&file=` means the master tree); "🔗 Copy link" in the details panel makes one
-* Leaves out living people: anyone with no death or burial record born in the last 110 years. A file you open from your own computer shows everyone, since it never leaves your computer
+* Shows everyone in a file, living or not
 * Saves the drawing as SVG or PNG (portraits included), or prints it to PDF
 
 ## Your own file
@@ -71,6 +71,18 @@ People (`INDI`) are joined into families (`FAM`) that name the husband, the wife
 Each viewer is one file in [viewers/](viewers/): plain HTML, CSS and JavaScript, no build step. Family Tree 2D uses no libraries; Family Tree 3D loads Three.js for the 3D view. Hosted on GitHub Pages, with a [TooToo](https://github.com/pushme-pullyou/tootoo) install as the front page.
 
 ## Changelog
+
+### 2026-12-22
+
+* Release 1.6.0
+* Shows everyone in a file, living or not; the living-people rule is gone
+* The fan says it leaves out descendants, and greys out the Descendants menu
+* Copy link carries the layout and settings in use when it is pressed
+* A file opened from your computer can be shown again from the File menu, or opened twice in a row
+* A file with no people clears the people list and details
+* Outside the master tree, a Wiki biography is matched by years and name only when two words of the name agree
+* A slow file load can no longer overwrite a later one
+* 102 more Wiki folders, for the wider Kudashev family
 
 ### 2026-12-05
 

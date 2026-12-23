@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="revised" content="2026-12-13 21:25">
-<meta name="version" content="1.5.2">
+<meta name="revised" content="2026-12-22 20:56">
+<meta name="version" content="1.6.0">
 <title>Family Tree 2D</title>
 <link rel="icon" href="../favicon.ico">
 <style>
@@ -272,7 +272,7 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
 
 <footer>
   GEDCOM files stay exactly as exported — this page only reads them, and a file you open stays on your computer.
-  · <a href="https://github.com/theo-armour/gedcom-viewer">Source on GitHub</a> · v1.5.2
+  · <a href="https://github.com/theo-armour/gedcom-viewer">Source on GitHub</a> · v1.6.0
 </footer>
 
 <script>
@@ -286,11 +286,6 @@ const GENEALOGY = 'https://theo-armour.github.io/genealogy/';
 const FILES_FOLDER = 'GEDCOM-files/';           // left off the menu labels
 const SAMPLES_FOLDER = '../sample-ged-files/';  // in this repo, one folder up from this page
 const DEFAULT_FILE = FILES_FOLDER + 'armour-genealogy.ged';
-// Privacy: living people are left out of every file, except me (my Wiki folder),
-// and except a file opened from your own computer, which never leaves it.
-// Someone counts as living with no death or burial record and a birth in the last LIVING_YEARS.
-const ME = 'Norman-Theo-Armour-III-1947';
-const LIVING_YEARS = 110;
 
 const FILES = [
   DEFAULT_FILE,
@@ -385,6 +380,108 @@ const WIKI = [
   'Olga-Vasilyevna-Meszaros-Karnovich-1826-1919',
   'Sergio-Pela-1957',
   'Valerian-Gavrilovich-Karnovich-1823-1891',
+  'Koudache-mourza-unknown-unknown',
+  'Tchepai-mourza-Kudashev-unknown-unknown',
+  'Kapkoun-Tchepaiev-syn-Kudashev-unknown-unknown',
+  'Seit-Tchepaiev-syn-Kudashev-unknown-unknown',
+  'Alei-Tchepaiev-syn-Kudashev-unknown-unknown',
+  'Boris-Kudashev-unknown-unknown',
+  'Feodor-Kudashev-son-of-Boris-unknown-unknown',
+  'Egor-Kudashev-unknown-unknown',
+  'Feodor-Kudashev-son-of-Egor-unknown-unknown',
+  'Ivan-Kudashev-son-of-Egor-unknown-unknown',
+  'Nil-Kudashev-unknown-unknown',
+  'Alexandre-Kudashev-son-of-Egor-unknown-unknown',
+  'Alexandre-Kudashev-son-of-Nil-unknown-unknown',
+  'Alexis-Kudashev-son-of-Nil-unknown-unknown',
+  'Andre-Kudashev-unknown-unknown',
+  'Feodor-Kudashev-son-of-Andre-unknown-unknown',
+  'Alexis-Kudashev-son-of-Feodor-unknown-unknown',
+  'Ossip-Kudashev-unknown-unknown',
+  'Ivan-Kudashev-son-of-Alei-unknown-unknown',
+  'Maxime-Kudashev-unknown-unknown',
+  'Ivan-Kudashev-son-of-Ivan-unknown-unknown',
+  'Feodor-Kudashev-son-of-Ivan-unknown-unknown',
+  'Alexandre-Kudashev-son-of-Ivan-unknown-unknown',
+  'Semen-Kudashev-unknown-unknown',
+  'Michel-Kudashev-unknown-unknown',
+  'Catherine-Golenitscheff-Koutouzof-1787-1826',
+  'Elisabeth-Kudasheva-1787-unknown',
+  'Belsky-unknown-unknown',
+  'Alexandra-Kudasheva-1789-unknown',
+  'Nicolas-Manveloff-unknown-unknown',
+  'Marie-Kudasheva-1790-unknown',
+  'Egor-Akhte-unknown-unknown',
+  'Marthe-Kudasheva-1794-unknown',
+  'Karl-Gerbel-unknown-unknown',
+  'Serge-Kudashev-1857-1918',
+  'Ivan-Kudashev-1859-1933',
+  'Alexandre-Kudashev-1860-unknown',
+  'Victor-Kudashev-unknown-unknown',
+  'Alexis-Alexandrovitch-Kudashev-1861-1901',
+  'Alexandre-Kudashev-son-of-Alexandre-unknown-unknown',
+  'Vassili-Kudashev-unknown-unknown',
+  'Gregori-Kudashev-unknown-unknown',
+  'Paul-Kudashev-unknown-unknown',
+  'Nicolas-Pavlovitch-Kudashev-1831-1919',
+  'Maria-Constantinovna-Gortchakov-1871-1924',
+  'Constantin-Alexandrovitch-Gortchakov-unknown-unknown',
+  'Maria-Mikhailovna-Sturdza-unknown-unknown',
+  'Alexandre-Nicolaievitch-Briantchaninov-1874-1910',
+  'Sophia-Alexeievna-Kudasheva-1895-1968',
+  'Maria-Alexeievna-Kudasheva-1901-1967',
+  'Gaspard-Patrick-Hunter-Blair-1895-1941',
+  'Edward-Hunter-Blair-unknown-unknown',
+  'Cecilia-Dora-Farrer-unknown-unknown',
+  'Francis-John-Hunter-Blair-1930',
+  'Joyce-Adeline-Mary-Graham-1937',
+  'Catherine-Isabel-Hunter-Blair-1933',
+  'Michael-Stidworthy-1936',
+  'Robert-Cathcart-Kemble-Lambert-1874-1950',
+  'Robert-Carr-Lambert-unknown-unknown',
+  'Mary-Mabel-Hamilton-unknown-unknown',
+  'Alexandre-Mikhailovitch-Poutiatine-1897-1954',
+  'Michel-Sergueievitch-Poutiatine-unknown-unknown',
+  'Sophia-Sergueievna-Paltov-unknown-unknown',
+  'Maria-Alexandrovna-Poutiatine-1922',
+  'Alexandre-Ediss-1920',
+  'Alexis-Alexandrovitch-Poutiatine-1924-1945',
+  'Dimitri-Alexandrovitch-Poutiatine-1926',
+  'Irina-Sirotinine-1925',
+  'Mathilda-Wladimirovna-Kudasheva-1857-unknown',
+  'Alexis-Alexeievitch-Guirey-unknown-unknown',
+  'Cynthia-Howe-unknown-unknown',
+  'Maria-del-Pilar-Robert-1919',
+  'Fernando-Robert-unknown-unknown',
+  'Amalia-Asensio-unknown-unknown',
+  'Alfredo-Pela-unknown-unknown',
+  'Elda-Chiesa-unknown-unknown',
+  'Alexandra-Pela-1956',
+  'Olga-Pela-1964',
+  'Nicolas-Vsevolodovitch-Kudashev-1903-1978',
+  'Tamara-Sergueievna-Politansky-1903-1928',
+  'Claudia-Gavrilovna-Nikolaiev-1907-unknown',
+  'Alexis-Nicolaievitch-Kudashev-1927',
+  'Ludmila-Seraphimovna-Bohensky-1928',
+  'Tamara-Alexeievna-Kudasheva-1953-1973',
+  'Nicolas-Alexeievitch-Kudashev-1956',
+  'Jane-Dautokov-1848-1915',
+  'Wladimir-Nicolaievitch-Kudashev-1865-1945',
+  'Anna-Elisseievna-Kotchanovsky-1877-unknown',
+  'Elissei-Vassilievitch-Kotchanovsky-unknown-unknown',
+  'Anna-Petrovna-Chetkov-unknown-unknown',
+  'Wladimir-Wladimirovitch-Kudashev-1905-1979',
+  'Ruth-Julia-von-Elert-1896-1945',
+  'Paul-Ferdinand-Alexis-von-Elert-unknown-unknown',
+  'Julie-Boddinghaus-unknown-unknown',
+  'Maria-Gisela-Rupp-1925',
+  'Ernst-Johann-Rupp-unknown-unknown',
+  'Elsa-Dina-Sophie-Heidemann-unknown-unknown',
+  'Alexandre-Wladimirovitch-Kudashev-1951',
+  'Cornelia-Hedwig-Martha-Sudbrack-1952',
+  'Gustav-Sudbrack-unknown-unknown',
+  'Waltraut-Laasch-unknown-unknown',
+  'Nina-Valeria-Alexandrovna-Kudasheva-1983',
 ];
 
 const settings = {
@@ -416,7 +513,8 @@ const state = {
   drag: null,
   lastClick: null,   // { id, time } of the last click on a box, to spot a double-click
   link: null,        // a #wiki= or #root= link from the address, used once when its file loads
-  split: null       // the panel separator being dragged
+  split: null,      // the panel separator being dragged
+  localFiles: {}    // text of files opened from this computer, by File menu name
 };
 
 const STORAGE_KEY = 'gedcomViewerSettings';
@@ -503,7 +601,7 @@ const makePerson = (node) => {
 
 const addOnce = (list, item) => { if (!list.includes(item)) list.push(item); };
 
-const buildData = (records, showLiving = false) => {
+const buildData = (records) => {
   const people = {};
   const families = {};
   const order = [];
@@ -531,33 +629,7 @@ const buildData = (records, showLiving = false) => {
     p.famc.forEach((id) => addOnce(families[id].children, p.id));
     p.wiki = findWiki(p);
   });
-  // leave out living people, and every link to them (not in a file opened from your computer)
-  const hidden = new Set(showLiving ? [] : order.filter((id) => isLiving(people[id], people, families) &&
-    !(people[id].wiki && people[id].wiki.folder === ME)));
-  hidden.forEach((id) => delete people[id]);
-  Object.values(families).forEach((fam) => {
-    fam.children = fam.children.filter((id) => people[id]);
-    if (!people[fam.husb]) fam.husb = '';
-    if (!people[fam.wife]) fam.wife = '';
-  });
-  return { people, families, order: order.filter((id) => !hidden.has(id)) };
-};
-
-// birth (or christening) year; failing that, a guess from the parents or the children
-const birthGuess = (p, people, families) => {
-  const own = p.birth || yearOf(p.node, 'CHR') || yearOf(p.node, 'BAPM');
-  if (own) return Number(own);
-  const years = (ids) => ids.map((id) => Number(people[id].birth)).filter(Boolean);
-  const parents = years(p.famc.flatMap((id) => [families[id].husb, families[id].wife]).filter(Boolean));
-  if (parents.length) return Math.max(...parents) + 25;
-  const children = years(p.fams.flatMap((id) => families[id].children));
-  return children.length ? Math.min(...children) - 25 : 0;
-};
-
-const isLiving = (p, people, families) => {
-  if (kid(p.node, 'DEAT') || kid(p.node, 'BURI')) return false;
-  const born = birthGuess(p, people, families);
-  return born > new Date().getFullYear() - LIVING_YEARS;
+  return { people, families, order };
 };
 
 // the family a person was born into: the first with a parent recorded
@@ -597,7 +669,8 @@ const wikiRef = (p) => {
 };
 
 // Otherwise a person matches a Wiki folder when the birth and death years are
-// the same and the names share a word. Living people need two shared words.
+// the same and the names share a word. Living people need two shared words, and so
+// does everyone outside the master tree, where a stranger could share years and a first name.
 const findWiki = (p) => {
   const named = wikiRef(p);
   if (named) return named;
@@ -605,7 +678,7 @@ const findWiki = (p) => {
   return state.wiki.find((w) => {
     if (w.birth !== p.birth || w.death !== p.death) return false;
     const shared = w.keys.filter((k) => p.keys.includes(k)).length;
-    return shared >= (w.death ? 1 : 2);
+    return shared >= (w.death && settings.file === DEFAULT_FILE ? 1 : 2);
   }) || null;
 };
 
@@ -1145,7 +1218,7 @@ const renderLegend = () => {
 };
 
 const LAYOUT_MSG = {
-  fan: 'The fan shows ancestors only. To see siblings and spouses, use another layout.',
+  fan: 'The fan shows ancestors only. To see descendants, siblings and spouses, use another layout.',
   family: 'Parents above, children below. Spouses, if shown, beside; siblings to the left.'
 };
 
@@ -1154,7 +1227,7 @@ const syncControls = () => {
   $('chkSiblings').disabled = settings.layout === 'fan';
   $('chkSpouses').disabled = settings.layout === 'fan';
   $('selUp').disabled = settings.layout === 'family';
-  $('selDown').disabled = settings.layout === 'family';
+  $('selDown').disabled = settings.layout === 'family' || settings.layout === 'fan';
 };
 
 const render = (fit) => {
@@ -1302,7 +1375,7 @@ const renderDetails = () => {
     <h2>${esc(p.name)}</h2>
     <p class="life">${esc(p.life)}${p.sex === 'M' ? ' · male' : p.sex === 'F' ? ' · female' : ''}</p>
     ${p.id === state.rootId ? '' : `<button class="btn" data-id="${esc(p.id)}">🎯 Make root</button>`}
-    ${personLink(p) ? `<button class="btn" data-copylink="${esc(personLink(p))}" title="Copy a link that opens the tree on this person">🔗 Copy link</button>` : ''}
+    ${personLink(p) ? `<button class="btn" data-copylink title="Copy a link that opens the tree on this person">🔗 Copy link</button>` : ''}
     ${wikiHtml}
     ${events ? `<h3>Facts</h3><table>${events}</table>` : ''}
     <h3>Family</h3>${familyHtml(p) || '<p class="rel">No relatives recorded.</p>'}
@@ -1628,7 +1701,10 @@ const personLink = (p) => {
 const onCopyLink = (event) => {
   const el = event.target.closest('[data-copylink]');
   if (!el) return;
-  const url = el.dataset.copylink;
+  // built now, not when the panel was drawn, so it carries today's layout and settings
+  const p = state.people[state.selectedId];
+  const url = p ? personLink(p) : '';
+  if (!url) return;
   const done = () => { el.textContent = '✓ Copied'; setTimeout(() => { el.textContent = '🔗 Copy link'; }, 1600); };
   if (navigator.clipboard) navigator.clipboard.writeText(url).then(done).catch(() => window.prompt('Copy this link:', url));
   else window.prompt('Copy this link:', url);
@@ -1667,10 +1743,13 @@ const setRoot = (id) => {
 
 const showText = (text) => {
   state.records = parseGedcom(text);
-  Object.assign(state, buildData(state.records, isLocal(settings.file)));
+  Object.assign(state, buildData(state.records));
   if (!state.order.length) {
     state.rootId = null;
+    state.selectedId = null;
     $('viewport').innerHTML = '';
+    renderList();      // clear the last file's people and details
+    renderDetails();
     $('msg').textContent = 'No people found in this file.';
     return;
   }
@@ -1691,8 +1770,9 @@ const loadFile = (name) => {
       if (!response.ok) throw new Error(response.status);
       return response.text();
     })
-    .then(showText)
-    .catch(() => { $('msg').textContent = `Could not load ${name}. ${isUrl(name) ? "That site may not let other pages read its files — download it and use 📂 Open… instead." : "Use 📂 Open… to pick a GEDCOM file."}`; });
+    // a reply that arrives after another file was chosen is dropped
+    .then((text) => { if (settings.file === name) showText(text); },
+      () => { if (settings.file === name) $('msg').textContent = `Could not load ${name}. ${isUrl(name) ? "That site may not let other pages read its files — download it and use 📂 Open… instead." : "Use 📂 Open… to pick a GEDCOM file."}`; });
 };
 
 // a file picked or dropped by hand is read once; it is not remembered next time
@@ -1708,6 +1788,7 @@ const readLocalFile = (file) => {
     // settings.file names the local file while it's shown, so roots and links don't
     // land on the master tree; on reload fillFileMenu goes back to the default file
     settings.file = name;
+    state.localFiles[name] = text;   // kept so the File menu can show it again
     showText(text);
   });
 };
@@ -1833,6 +1914,7 @@ const onSettingChange = () => {
 const onFileChange = () => {
   const name = $('selFile').value;
   if (FILES.includes(name) || isUrl(name)) loadFile(name);
+  else if (state.localFiles[name]) { settings.file = name; showText(state.localFiles[name]); }
 };
 
 // a file from a web address: added to the File menu and remembered next time.
@@ -1854,7 +1936,10 @@ const onTitleClick = (event) => {
   location.reload();
 };
 
-const onOpenFile = (event) => readLocalFile(event.target.files[0]);
+const onOpenFile = (event) => {
+  readLocalFile(event.target.files[0]);
+  event.target.value = '';   // so picking the same file again still counts as a change
+};
 
 const onDrop = (event) => {
   event.preventDefault();

@@ -1,5 +1,17 @@
 # GEDCOM Viewer Journal
 
+## 2026-12-22
+
+* **Family Tree 2D shows everyone, living or not** — the living-people rule is gone from every file (`isLiving`, `birthGuess`, `ME`, `LIVING_YEARS` removed; `buildData` no longer takes `showLiving`). It was hiding spouses and descendants: 2 people in the master tree, and people born 1917–1939 with no death record in other files
+* **An empty file clears the people list and details** — before, the last file's list stayed, and clicking a name in it threw an error
+* **Copy link is built when pressed** — it used to keep the layout, Siblings and Spouses settings from when the details panel was drawn
+* **A local file can be shown again** — choosing its 📂 entry in the File menu redraws it (its text is kept in `state.localFiles`), and 📂 Open… on the same file twice now works
+* **Wiki matching is stricter outside the master tree** — a match by years and name there needs two shared words, not one, so a stranger in a sample can't pick up a family biography; a `REFN` Wiki line still matches anywhere
+* **A slow file load can't overwrite a later one** — `loadFile` drops a reply if another file was chosen meanwhile, and a drawing error no longer reports as "Could not load"
+* **The fan says it leaves out descendants** — its message now names descendants along with siblings and spouses, and the Descendants menu is greyed out there, as Siblings and Spouses already were
+* **102 more Wiki folders** — the people added to the Wiki and master tree from the Kudashev file are in the `WIKI` list in Family Tree 2D
+* **Release 1.6.0 prepared** — version in the page and footer, and the README changelog entry; to be tagged `v1.6.0`
+
 ## 2026-12-13
 
 * **Family Tree 2D shows living people in your own files** — a file opened with 📂 Open… or dropped on the tree now keeps everyone; the living-people rule still applies to the master tree, the samples and files loaded by URL. `buildData` takes `showLiving`, set from `isLocal(settings.file)`. Checked in headless Chrome: the master tree still hides Sergio Pela (b. 1957) and shows me; a private family file opened from disk shows all 47 people
