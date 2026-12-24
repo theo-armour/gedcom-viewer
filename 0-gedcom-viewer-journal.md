@@ -1,5 +1,9 @@
 # GEDCOM Viewer Journal
 
+## 2026-12-23
+
+* **`WIKI` list follows a merged page** — the genealogy Wiki's Mathilda and Melitina pages became one, so the entry in `viewers/family-tree-2d.html` is now `Matilda-Vladimirovna-Kudasheva-Volkovitskaya-1857-1943`; `revised` updated
+
 ## 2026-12-22
 
 * **Family Tree 2D shows everyone, living or not** — the living-people rule is gone from every file (`isLiving`, `birthGuess`, `ME`, `LIVING_YEARS` removed; `buildData` no longer takes `showLiving`). It was hiding spouses and descendants: 2 people in the master tree, and people born 1917–1939 with no death record in other files
