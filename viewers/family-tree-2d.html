@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="revised" content="2026-12-23 20:40">
+<meta name="revised" content="2026-12-23 21:35">
 <meta name="version" content="1.6.0">
 <title>Family Tree 2D</title>
 <link rel="icon" href="../favicon.ico">
@@ -297,11 +297,69 @@ const FILES = [
   SAMPLES_FOLDER + 'shakespeare.ged'
 ];
 
+// The Kudashev side of the Wiki moved to the Koudacheff family site on 2026-12-23.
+// Folders listed here have their page and photo there; the rest are in the genealogy repo.
+const KOUDACHEFF = 'https://koudacheff.github.io/';
+const KOUDACHEFF_FOLDERS = new Set(`
+  Achille-Pela-1921-1986 Alei-Tchepaiev-syn-Kudashev-unknown-unknown Alexander-Fyodorovich-Trepov-1862-1928 Alexander-Nikolaevich-Horvat-1828-unknown
+  Alexander-Sergeyevich-Kudashev-1830-1877 Alexander-Sergeyevich-Kudashev-1872-1917 Alexandra-Kudasheva-1789-unknown Alexandra-Pela-1956
+  Alexandra-Sergeyevna-Kudasheva-Berdyaeva-1838-1912 Alexandre-Ediss-1920 Alexandre-Kudashev-1860-unknown
+  Alexandre-Kudashev-son-of-Alexandre-unknown-unknown Alexandre-Kudashev-son-of-Egor-unknown-unknown Alexandre-Kudashev-son-of-Ivan-unknown-unknown
+  Alexandre-Kudashev-son-of-Nil-unknown-unknown Alexandre-Mikhailovitch-Poutiatine-1897-1954 Alexandre-Nicolaievitch-Briantchaninov-1874-1910
+  Alexandre-Wladimirovitch-Kudashev-1951 Alexei-Nikolaevich-Horvat-1836-1926 Alexei-Sergeyevich-Kudashev-1825-1879
+  Alexis-Alexandrovitch-Kudashev-1861-1901 Alexis-Alexandrovitch-Poutiatine-1924-1945 Alexis-Alexeievitch-Guirey-unknown-unknown
+  Alexis-Kudashev-son-of-Feodor-unknown-unknown Alexis-Kudashev-son-of-Nil-unknown-unknown Alexis-Nicolaievitch-Kudashev-1927-1985
+  Alfredo-Pela-unknown-unknown Amalia-Asensio-unknown-unknown Anastasia-Fyodorovna-Trepova-1849-1940 Andre-Kudashev-unknown-unknown
+  Anna-Elisseievna-Kotchanovsky-1877-unknown Anna-Petrovna-Chetkov-unknown-unknown August-Friedrich-Woldemar-von-Pistohlkors-1822-1886
+  Belsky-unknown-unknown Boris-Kudashev-unknown-unknown Catherine-Golenitscheff-Koutouzof-1787-1826 Catherine-Isabel-Hunter-Blair-1933
+  Cecilia-Dora-Farrer-unknown-unknown Claudia-Gavrilovna-Nikolaiev-1907-unknown Constantin-Alexandrovitch-Gortchakov-unknown-unknown
+  Cornelia-Hedwig-Martha-Sudbrack-1952 Daniil-Ivanovich-Kudashev-1737-1816 Dimitri-Alexandrovitch-Poutiatine-1926-2000
+  Dmitri-Feodorovich-Trepov-1855-1906 Edward-Hunter-Blair-unknown-unknown Egor-Akhte-unknown-unknown Egor-Kudashev-unknown-unknown
+  Elda-Chiesa-unknown-unknown Elisabeth-Kudasheva-1787-unknown Elissei-Vassilievitch-Kotchanovsky-unknown-unknown
+  Elsa-Dina-Sophie-Heidemann-unknown-unknown Emilie-Natalie-von-Harder-von-Pistohlkors-1829-1894 Erich-Gerhard-von-Pistohlkors-1853-1935
+  Ernst-Johann-Rupp-unknown-unknown Feodor-Kudashev-son-of-Andre-unknown-unknown Feodor-Kudashev-son-of-Boris-unknown-unknown
+  Feodor-Kudashev-son-of-Egor-unknown-unknown Feodor-Kudashev-son-of-Ivan-unknown-unknown Fernando-Robert-unknown-unknown
+  Francis-John-Hunter-Blair-1930 Fyodor-Fyodorovich-Trepov-1809-1889 Fyodor-Fyodorovich-Trepov-1854-1938 Fyodor-Horvat-1835-1860
+  Fyodor-Maximilianovich-von-Nieroth-1871-1952 Gaspard-Patrick-Hunter-Blair-1895-1941 Gregori-Kudashev-unknown-unknown Gustav-Sudbrack-unknown-unknown
+  Irina-Sirotinine-1925 Ivan-Kudashev-1859-1933 Ivan-Kudashev-son-of-Alei-unknown-unknown Ivan-Kudashev-son-of-Egor-unknown-unknown
+  Ivan-Kudashev-son-of-Ivan-unknown-unknown Jane-Dautokov-1848-1915 Joyce-Adeline-Mary-Graham-1937 Julie-Boddinghaus-unknown-unknown
+  Kapkoun-Tchepaiev-syn-Kudashev-unknown-unknown Karl-Gerbel-unknown-unknown Koudache-mourza-unknown-unknown Leonid-Horvat-1834-1881
+  Lev-Nikolaevich-Horvat-1829-1829 Lubov-Alexandrovna-Pishchevich-Horvat-1800-1849 Ludmila-Seraphimovna-Bohensky-1928
+  Maria-Alexandrovna-Poutiatine-1922-1983 Maria-Alexeievna-Kudasheva-1901-1967 Maria-Constantinovna-Gortchakov-1871-1924 Maria-Gisela-Rupp-1925
+  Maria-Mikhailovna-Sturdza-unknown-unknown Maria-Sergeyevna-Kudasheva-1896-1990 Maria-Sergeyevna-Kudasheva-Podolinskaya-1827-1901
+  Maria-Vladimirovna-Kudasheva-unknown-unknown Maria-del-Pilar-Robert-1919 Marie-Kudasheva-1790-unknown Marthe-Kudasheva-1794-unknown
+  Mary-Mabel-Hamilton-unknown-unknown Mathilde-de-Choiseul-Gouffier-Kudasheva-1806-1867 Matilda-Vladimirovna-Kudasheva-Volkovitskaya-1857-1943
+  Maxime-Kudashev-unknown-unknown Maximilian-Carl-Benedict-von-Nieroth-1846-1914 Michael-Stidworthy-1936 Michel-Kudashev-unknown-unknown
+  Michel-Sergueievitch-Poutiatine-unknown-unknown Mikhail-Nikolaevich-Horvat-1833-unknown Nicolas-Alexeievitch-Kudashev-1956
+  Nicolas-Manveloff-unknown-unknown Nicolas-Pavlovitch-Kudashev-1831-1919 Nicolas-Vsevolodovitch-Kudashev-1903-1978
+  Nikolai-Alexandrovich-Kudashev-1868-1925 Nikolai-Antonovich-Horvat-1797-unknown Nikolai-Nikolaevich-Horvat-1826-unknown
+  Nikolai-Sergeyevich-Kudashev-1829-1899 Nikolay-Danilovich-Kudashev-1784-1813 Nil-Kudashev-unknown-unknown Nina-Valeria-Alexandrovna-Kudasheva-1983
+  Olga-Ericovna-von-Pistohlkors-1888-1963 Olga-Nikolaevna-Kudasheva-1840-1907 Olga-Pela-1964 Olga-Sergeyevna-Kudasheva-1836-1893
+  Olga-Sergeyevna-Kudasheva-Pela-1926-unknown Olga-Valerianovna-Paley-1865-1929 Olga-Vasilyevna-Meszaros-Karnovich-1826-1919
+  Ossip-Kudashev-unknown-unknown Paul-Ferdinand-Alexis-von-Elert-unknown-unknown Paul-Kudashev-unknown-unknown Robert-Carr-Lambert-unknown-unknown
+  Robert-Cathcart-Kemble-Lambert-1874-1950 Ruth-Julia-von-Elert-1896-1945 Seit-Tchepaiev-syn-Kudashev-unknown-unknown Semen-Kudashev-unknown-unknown
+  Serge-Kudashev-1857-1918 Sergei-Danilovich-Kudashev-1795-1862 Sergei-Nikolaevich-Horvat-1842-unknown Sergei-Sergeyevich-Kudashev-1834-1915
+  Sergei-Sergeyevich-Kudashev-1901-1991 Sergei-Vladimirovich-Kudashev-1863-1933 Sergio-Pela-1957 Sofya-Fyodorovna-Trepova-von-Nieroth-1853-1927
+  Sophia-Alexeievna-Kudasheva-1895-1968 Sophia-Sergueievna-Paltov-unknown-unknown Tamara-Alexeievna-Kudasheva-1953-1973
+  Tamara-Sergueievna-Politansky-1903-1928 Tchepai-mourza-Kudashev-unknown-unknown Valerian-Gavrilovich-Karnovich-1823-1891
+  Vassili-Kudashev-unknown-unknown Vera-Maximilianovna-Kudasheva-von-Nieroth-1874-1920 Vera-Vasilyevna-Lukashevich-Trepova-1821-1866
+  Victor-Kudashev-unknown-unknown Viktor-Nikolaevich-Horvat-1835-unknown Viktor-Sergeyevich-Kudashev-1826-1862 Vladimir-Fyodorovich-Trepov-1863-1918
+  Vladimir-Nikolaevich-Horvat-1841-1903 Vladimir-Sergeyevich-Kudashev-1833-1871 Vladimir-Vladimirovich-Kudashev-1866-1922
+  Vsevolod-Vladimirovich-Kudashev-1870-unknown Waltraut-Laasch-unknown-unknown Wladimir-Nicolaievitch-Kudashev-1865-1945
+  Wladimir-Wladimirovitch-Kudashev-1905-1979 Yegor-Nikolaevich-Horvat-1838-unknown Yekaterina-Sergeyevna-Baratova-Kudasheva-1764-1847
+  Yekaterina-Sergeyevna-Kudasheva-1831-1919 Yelizaveta-Fyodorovna-Trepova-Mosolova-1858-1920 Yevgeniya-Fyodorovna-Trepova-Albertova-1850-unknown
+  Yuliya-Fyodorovna-Trepova-Sukhodolskaya-1851-1923
+`.trim().split(/\s+/));
+const wikiSite = (folder) => (KOUDACHEFF_FOLDERS.has(folder) ? KOUDACHEFF : GENEALOGY);
+// the address of a file in a person's Wiki folder
+const wikiPath = (folder) => wikiSite(folder) + 'Wiki/' + folder + '/';
+// the same folder opened in the site's TooToo. ?owner&repo make TooToo browse that repo, whatever it last opened.
+const wikiLink = (folder) => (KOUDACHEFF_FOLDERS.has(folder)
+  ? KOUDACHEFF + 'index.html?owner=koudacheff&repo=koudacheff.github.io#Wiki/'
+  : GENEALOGY + 'index.html?owner=theo-armour&repo=genealogy#Wiki/') + folder + '/';
+
 // Wiki folders: 'folder|page|photo'. Page defaults to 'README-' + folder (spaces as dashes) + '.md'.
 // Add a line here when a new person gets a Wiki folder.
-const WIKI_PATH = GENEALOGY + 'Wiki/';
-// ?owner&repo make TooToo browse the genealogy repo, whatever it last opened.
-const WIKI_LINK = GENEALOGY + 'index.html?owner=theo-armour&repo=genealogy#Wiki/';
 const WIKI = [
   'Albert-Cameron-Burrage-III-1919-1944',
   'Albert-Cameron-Burrage-Jr-1886-1978',
@@ -795,7 +853,7 @@ const PHOTO = 34;      // portrait size in a tree box
 // People with a Wiki photo get a round portrait. One clip path serves every
 // portrait: it's sized to each image's own box (objectBoundingBox).
 
-const photoUrl = (p) => (p.wiki && p.wiki.photo ? encodeURI(WIKI_PATH + p.wiki.folder + '/' + p.wiki.photo) : '');
+const photoUrl = (p) => (p.wiki && p.wiki.photo ? encodeURI(wikiPath(p.wiki.folder) + p.wiki.photo) : '');
 
 const PHOTO_DEFS = '<defs><clipPath id="clipPhoto" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5"/></clipPath></defs>';
 
@@ -1336,7 +1394,7 @@ const geniUrl = (p) => {
 
 const sourcesHtml = (p) => {
   // a citation of the person's own biography is left out: "Read biography" links to it already
-  const ownBio = p.wiki ? WIKI_PATH + p.wiki.folder + '/' + p.wiki.page : '';
+  const ownBio = p.wiki ? GENEALOGY + 'Wiki/' + p.wiki.folder + '/' + p.wiki.page : '';
   const titles = findAll(p.node, 'SOUR')
     .filter((s) => !ownBio || mdAddress(val(s, 'PAGE')) !== ownBio)
     .map((s) => {
@@ -1361,11 +1419,11 @@ const renderDetails = () => {
   // the biography line: Read biography · open in Wiki ↗ · Geni ↗, whichever the person has
   const geni = geniUrl(p);
   const links = [
-    ...(w ? [`📖 <button data-bio="${esc(encodeURI(WIKI_PATH + w.folder + '/' + w.page))}">Read biography</button>`,
-      `<a href="${esc(encodeURI(WIKI_LINK + w.folder + '/' + w.page))}" target="_blank" rel="noopener">open in Wiki ↗</a>`] : []),
+    ...(w ? [`📖 <button data-bio="${esc(encodeURI(wikiPath(w.folder) + w.page))}">Read biography</button>`,
+      `<a href="${esc(encodeURI(wikiLink(w.folder) + w.page))}" target="_blank" rel="noopener">open in Wiki ↗</a>`] : []),
     ...(geni ? [`<a href="${esc(geni)}" target="_blank" rel="noopener">Geni ↗</a>`] : [])
   ];
-  const wikiHtml = (w && w.photo ? `<figure><img src="${esc(encodeURI(WIKI_PATH + w.folder + '/' + w.photo))}" alt=""></figure>` : '') +
+  const wikiHtml = (w && w.photo ? `<figure><img src="${esc(encodeURI(wikiPath(w.folder) + w.photo))}" alt=""></figure>` : '') +
     (links.length ? `<p class="bio">${links.join(' · ')}</p>` : '');
   const notes = kids(p.node, 'NOTE').map((n) => resolve(n).value).filter(Boolean);
   const events = eventRows(p.node);
@@ -1397,14 +1455,15 @@ const removeBrokenImage = (event) => event.target.closest('figure').remove();
 // headings, paragraphs, lists, tables, quotes, rules, images, links, emphasis, code, <br>.
 
 const TOOTOO = GENEALOGY + 'index.html?owner=theo-armour&repo=genealogy#';
+const KOUDACHEFF_TOOTOO = KOUDACHEFF + 'index.html?owner=koudacheff&repo=koudacheff.github.io#';
 
-// TooToo shows a repo file as .../genealogy/#Wiki/...; turn that back into the file's own address
+// TooToo shows a repo file as .../genealogy/#Wiki/... or koudacheff.github.io/#Wiki/...; turn that back into the file's own address
 const mdAddress = (href) => {
-  const m = href.match(/^https:\/\/theo-armour\.github\.io\/genealogy\/(?:index\.html)?(?:\?[^#]*)?#(.+\.md)$/i);
-  return m ? GENEALOGY + m[1] : href;
+  const m = href.match(/^(https:\/\/theo-armour\.github\.io\/genealogy\/|https:\/\/koudacheff\.github\.io\/)(?:index\.html)?(?:\?[^#]*)?#(.+\.md)$/i);
+  return m ? m[1] + m[2] : href;
 };
 
-// The reader shows Markdown from two GitHub Pages sites: the genealogy repo and this viewer's own repo.
+// The reader shows Markdown from three GitHub Pages sites: the genealogy repo, the Koudacheff family repo and this viewer's own repo.
 const VIEWER = 'https://theo-armour.github.io/gedcom-viewer/';
 const VIEWER_GITHUB = 'https://github.com/theo-armour/gedcom-viewer/';
 
@@ -1415,12 +1474,13 @@ const READMES = [
   ['Genealogy GEDCOM files', GENEALOGY + 'GEDCOM-files/README.md']
 ];
 
-const isGenealogyMd = (url) => (url.startsWith(GENEALOGY) || url.startsWith(VIEWER)) && /\.md$/i.test(url.split(/[?#]/)[0]);
+const isGenealogyMd = (url) => [GENEALOGY, KOUDACHEFF, VIEWER].some((site) => url.startsWith(site)) && /\.md$/i.test(url.split(/[?#]/)[0]);
 
-// where "Open ↗" goes for a page in the reader: TooToo for the genealogy repo, GitHub for the viewer
+// where "Open ↗" goes for a page in the reader: TooToo for the genealogy and Koudacheff repos, GitHub for the viewer
+const wikiOutside = (url) => (url.startsWith(KOUDACHEFF) ? KOUDACHEFF_TOOTOO + url.slice(KOUDACHEFF.length) : TOOTOO + url.slice(GENEALOGY.length));
 const outsideLink = (url) => (url.startsWith(VIEWER)
   ? { href: VIEWER_GITHUB + 'blob/main/' + url.slice(VIEWER.length), label: 'Open on GitHub ↗' }
-  : { href: TOOTOO + url.slice(GENEALOGY.length), label: 'Open in Wiki ↗' });
+  : { href: wikiOutside(url), label: 'Open in Wiki ↗' });
 
 // a folder link in the viewer repo goes to that folder on GitHub, since Pages has no folder listings
 const resolveUrl = (href, base) => {

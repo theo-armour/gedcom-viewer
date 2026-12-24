@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+* **Family Tree 2D follows the Wiki to the Koudacheff site** — 162 Kudashev-side Wiki folders moved from the genealogy repo to `koudacheff.github.io`, leaving placeholders. The viewer now has `KOUDACHEFF_FOLDERS`, the list of moved folders, and `wikiPath` / `wikiLink` in place of `WIKI_PATH` / `WIKI_LINK`: a moved person's photo, "Read biography" and "open in Wiki" come from the new site. The reader also opens `koudacheff.github.io` Markdown links in place. A folder that moves later needs adding to the list. Checked headless: Sergei Vladimirovich's photo, biography and Wiki link all point to the new site, with no script errors
+
 * **`WIKI` list follows a merged page** — the genealogy Wiki's Mathilda and Melitina pages became one, so the entry in `viewers/family-tree-2d.html` is now `Matilda-Vladimirovna-Kudasheva-Volkovitskaya-1857-1943`; `revised` updated
 
 ## 2026-12-22
