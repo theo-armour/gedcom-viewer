@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="revised" content="2026-12-24 22:04">
-<meta name="version" content="1.6.0">
-<title>Family Tree 2D</title>
+<meta name="revised" content="2026-12-25 23:03">
+<meta name="version" content="1.7.0">
+<title>GEDCOM Viewer 2D</title>
 <link rel="icon" href="../favicon.ico">
 <style>
 :root {
@@ -50,20 +50,22 @@ body {
   background: var(--bg); color: var(--ink);
   font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-header { padding: 12px 16px 8px; }
+header { padding: 8px 16px; }
+.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin-bottom: 6px; }
 h1 { margin: 0; font: 600 24px/1.2 Georgia, "Times New Roman", serif; }
 h1 a { color: inherit; text-decoration: none; }
 h1 .gh { margin-right: 8px; color: var(--muted); }
 h1 .gh:hover { color: var(--ink); }
 h1 .gh svg { width: 20px; height: 20px; vertical-align: -1px; fill: currentColor; }
-.sub { margin: 2px 0 8px; color: var(--muted); }
-.bar { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.sub { margin: 0; color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
 .bar label { color: var(--muted); font-size: 13px; }
 select, button, .btn, input[type=search] {
   font: inherit; color: var(--ink); background: var(--card);
   border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px;
 }
 #selFile { max-width: 24em; }   /* long repo paths */
+#selReadme { width: 7.3em; }     /* as wide as "Help…", not its longest entry */
 select:disabled { opacity: 0.45; cursor: default; }   /* not used by this layout */
 button, .btn { cursor: pointer; }
 button:hover, .btn:hover { border-color: var(--muted); }
@@ -93,13 +95,13 @@ aside {
 }
 #tree { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 #tree.dragging { cursor: grabbing; }
-/* Fit and Full screen, in the chart's top right corner */
+/* Zoom, Fit and Full screen, in the chart's top right corner */
 .tools { position: absolute; right: 8px; top: 8px; display: flex; gap: 6px; }
 .tools button { font-size: 16px; line-height: 1; padding: 5px 7px; opacity: 0.8; }
 .tools button:hover { opacity: 1; }
 #stage:fullscreen { background: var(--bg); border: 0; border-radius: 0; }
 @media print { .tools { display: none; } }
-#msg { position: absolute; left: 12px; top: 8px; margin: 0; color: var(--muted); font-size: 13px; }
+#msg { position: absolute; left: 12px; right: 160px; top: 8px; pointer-events: none; margin: 0; color: var(--muted); font-size: 13px; }
 .legend {
   position: absolute; left: 12px; bottom: 8px; margin: 0; padding: 0; list-style: none;
   display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted);
@@ -173,12 +175,29 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
 .md li { margin: 2px 0; }
 #details .bio button { border: 0; background: none; padding: 0; color: var(--b1); text-decoration: underline; cursor: pointer; }
 
+/* small screens: the search box, the tree, then the details, in one scrolling page */
 @media (max-width: 900px) {
   html, body { height: auto; }
-  main { grid-template-columns: 1fr; gap: var(--gap); }
+  header { padding: 6px 8px; }
+  h1 { font-size: 20px; }
+  .sub { display: none; }
+  .bar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }   /* one row: swipe sideways for the rest */
+  .bar > * { flex: none; }
+  main { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 0 8px; }
   .split { display: none; }
-  #stage { height: 70vh; }
-  aside { max-height: 50vh; }
+  aside { max-height: none; }
+  /* the people list drops down over the tree while searching */
+  #people { position: relative; z-index: 2; padding: 0; border: 0; background: none; overflow: visible; }
+  #inpSearch { font-size: 16px; }   /* smaller, and an iPhone zooms the page in */
+  #count, #list { display: none; }
+  #people.open #list {
+    display: block; position: absolute; left: 0; right: 0; top: calc(100% + 4px);
+    max-height: 50vh; overflow-y: auto; padding: 6px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+  }
+  #people.open #list button { padding: 8px 6px; }
+  #stage { height: 60vh; min-height: 300px; }
 }
 @media print {
   .bar, aside, .split, footer, .sub { display: none; }
@@ -191,8 +210,10 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
 <body>
 
 <header>
-  <h1><a class="gh" href="https://github.com/theo-armour/gedcom-viewer" title="Source on GitHub" aria-label="Source on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a><a href="" id="lnkTitle" title="Start fresh with the default file">Family Tree 2D 🌳</a></h1>
+  <div class="top">
+  <h1><a class="gh" href="https://github.com/theo-armour/gedcom-viewer" title="Source on GitHub" aria-label="Source on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a><a href="" id="lnkTitle" title="Start fresh with the default file">GEDCOM Viewer 2D 🌳</a></h1>
   <p class="sub">Click: details · Double-click or Enter: make root · Arrows: move · Drag: pan · Scroll: zoom</p>
+  </div>
   <div class="bar">
     <label>File <select id="selFile"></select></label>
     <label class="btn">📂 Open… <input type="file" id="inpFile" accept=".ged,.txt" hidden></label>
@@ -232,7 +253,7 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
       <option value="png">PNG image</option>
       <option value="print">Print / PDF</option>
     </select>
-    <select id="selReadme" title="Read a README in the reader"><option value="">📄 Read me…</option></select>
+    <select id="selReadme" title="Read how the viewer and its files work"><option value="">❓ Help…</option></select>
   </div>
 </header>
 
@@ -249,6 +270,8 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
     <svg id="tree" class="gv"><g id="viewport"></g></svg>
     <p id="msg"></p>
     <div class="tools">
+      <button id="btnZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+      <button id="btnZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
       <button id="btnFit" title="Fit the chart to the window" aria-label="Fit">⤢</button>
       <button id="btnFull" title="Full screen (F) · Esc to leave" aria-label="Full screen">⛶</button>
     </div>
@@ -272,7 +295,7 @@ footer { padding: 6px 16px 10px; color: var(--muted); font-size: 12.5px; }
 
 <footer>
   GEDCOM files stay exactly as exported — this page only reads them, and a file you open stays on your computer.
-  · <a href="https://github.com/theo-armour/gedcom-viewer">Source on GitHub</a> · v1.6.0
+  · <a href="https://github.com/theo-armour/gedcom-viewer">Source on GitHub</a> · v1.7.0
 </footer>
 
 <script>
@@ -327,7 +350,7 @@ const KOUDACHEFF_FOLDERS = new Set(`
   Lev-Nikolaevich-Horvat-1829-1829 Lubov-Alexandrovna-Pishchevich-Horvat-1800-1849 Ludmila-Seraphimovna-Bohensky-1928
   Maria-Alexandrovna-Poutiatine-1922-1983 Maria-Alexeievna-Kudasheva-1901-1967 Maria-Constantinovna-Gortchakov-1871-1924 Maria-Gisela-Rupp-1925
   Maria-Mikhailovna-Sturdza-unknown-unknown Maria-Sergeyevna-Kudasheva-1896-1990 Maria-Sergeyevna-Kudasheva-Podolinskaya-1827-1901
-  Maria-Vladimirovna-Kudasheva-unknown-unknown Maria-del-Pilar-Robert-1919 Marie-Kudasheva-1790-unknown Marion-Scheinberger-Koudacheff-unknown-unknown Marthe-Kudasheva-1794-unknown
+  Maria-Vladimirovna-Kudasheva-unknown-unknown Maria-del-Pilar-Robert-1919-unknown Marie-Kudasheva-1790-unknown Marion-Scheinberger-Koudacheff-unknown-unknown Marthe-Kudasheva-1794-unknown
   Mary-Mabel-Hamilton-unknown-unknown Mathilde-de-Choiseul-Gouffier-Kudasheva-1806-1867 Matilda-Vladimirovna-Kudasheva-Volkovitskaya-1857-1943
   Maxime-Kudashev-unknown-unknown Maximilian-Carl-Benedict-von-Nieroth-1846-1914 Michael-Stidworthy-1936 Michel-Kudashev-unknown-unknown
   Michel-Sergueievitch-Poutiatine-unknown-unknown Mikhail-Nikolaevich-Horvat-1833-unknown Nicolas-Alexeievitch-Kudashev-1956
@@ -370,7 +393,7 @@ const WIKI = [
   'Allison-Armour-1951',
   'Allison-Vincent-Armour-1863-1941||images/allison-armour.jpg',
   'Anastasia-Fyodorovna-Trepova-1849-1940||images/nieroth_anastasia_large.jpg',
-  'Anne-Bell-Burrage-1890-1983||images/anne-burrage.jpg',
+  'Anne-Bell-Burrage-1893-1983||images/anne-burrage.jpg',
   'Aurelia-Chamberlin-Burrage-1830-1899',
   'Barbara-Allison-Armour-1826-1898',
   'Barbara-Armour-Lowrie-1889-1981',
@@ -511,7 +534,7 @@ const WIKI = [
   'Matilda-Vladimirovna-Kudasheva-Volkovitskaya-1857-1943',
   'Alexis-Alexeievitch-Guirey-unknown-unknown',
   'Cynthia-Howe-1923-2004',
-  'Maria-del-Pilar-Robert-1919',
+  'Maria-del-Pilar-Robert-1919-unknown',
   'Fernando-Robert-unknown-unknown',
   'Amalia-Asensio-unknown-unknown',
   'Alfredo-Pela-unknown-unknown',
@@ -549,7 +572,8 @@ const settings = {
   file: DEFAULT_FILE,
   layout: 'fan',
   color: 'branch',
-  up: 4,
+  up: 4,             // generations of ancestors
+  upSmall: 3,        // the same on a small screen, where fewer leave the names bigger
   down: 2,
   siblings: false,   // show the root's brothers and sisters in the trees and the family view
   spouses: true,     // show the root's spouses in the trees and the family view
@@ -557,6 +581,9 @@ const settings = {
   right: 330,        // width of the details panel
   roots: {}          // remembered root person per file
 };
+
+// which of the two this screen uses, decided when the page opens
+const UP = window.matchMedia('(max-width: 900px)').matches ? 'upSmall' : 'up';
 
 const PANEL_DEFAULTS = { left: 240, right: 330 };
 const PANEL_MIN = 140;
@@ -572,8 +599,11 @@ const state = {
   view: { x: 0, y: 0, k: 1 },
   bounds: { minX: 0, minY: 0, maxX: 1, maxY: 1 },
   drag: null,
+  pointers: new Map(),   // fingers (or the mouse) now down on the chart: id -> { x, y }
+  pinch: null,       // two fingers zooming: { gap, mid, view } from when the second one landed
   lastClick: null,   // { id, time } of the last click on a box, to spot a double-click
   link: null,        // a #wiki= or #root= link from the address, used once when its file loads
+  step: null,        // a Back or Forward step ({ file, root }), used once when its file loads
   split: null,      // the panel separator being dragged
   localFiles: {}    // text of files opened from this computer, by File menu name
 };
@@ -748,7 +778,7 @@ const findWiki = (p) => {
 // Ancestors: every node gets an Ahnentafel number (root 1, father 2n, mother 2n+1).
 const buildUp = (id, gen, ahn, up) => {
   const node = { id, gen, ahn, up, key: 'a' + ahn, kids: [] };
-  if (gen < settings.up) {
+  if (gen < settings[UP]) {
     const { father, mother } = parentsOf(state.people[id]);
     if (father) node.kids.push(buildUp(father, gen + 1, ahn * 2, node));
     if (mother) node.kids.push(buildUp(mother, gen + 1, ahn * 2 + 1, node));
@@ -1470,7 +1500,7 @@ const mdAddress = (href) => {
 const VIEWER = 'https://theo-armour.github.io/gedcom-viewer/';
 const VIEWER_GITHUB = 'https://github.com/theo-armour/gedcom-viewer/';
 
-// READMEs offered by the 📄 Read me menu
+// READMEs offered by the ❓ Help menu
 const READMES = [
   ['GEDCOM Viewer', VIEWER + 'README.md'],
   ['Sample files', VIEWER + 'sample-ged-files/README.md'],
@@ -1775,6 +1805,7 @@ const onCopyLink = (event) => {
 
 // a link followed while the page is open (e.g. pasted into the address bar)
 const onHashChange = () => {
+  if (history.state) return;   // Back or Forward to a link: onPopState shows it
   const link = readLink();
   if (!link) return;
   const before = settings.file;
@@ -1790,7 +1821,34 @@ const onHashChange = () => {
     return;
   }
   const id = linkedPerson(link);
-  if (id) setRoot(id); else render(true);
+  if (id) setRoot(id); else { render(true); recordStep(); }
+};
+
+// ---------- Back and Forward ----------
+// Each new root is a step in the browser's history, so its Back and Forward buttons work here.
+
+const recordStep = () => {
+  const now = history.state;
+  const step = { file: settings.file, root: state.rootId };
+  if (!now) history.replaceState(step, '');   // the page just opened, or a link was just followed
+  else if (now.file !== step.file || now.root !== step.root) {
+    history.pushState(step, '', location.pathname + location.search);   // drops a #wiki=… for someone else
+  }
+};
+
+const onPopState = (event) => {
+  const step = event.state;
+  if (!step) return;   // a link typed in the address bar: onHashChange shows it
+  if ($('reader').open) $('reader').close();
+  if (step.file === settings.file && state.people[step.root]) { setRoot(step.root); return; }
+  if (isLocal(step.file) && !state.localFiles[step.file]) {
+    $('msg').textContent = `To go back to ${step.file.slice(LOCAL_MARK.length)}, open it again with 📂 Open…`;
+    return;
+  }
+  if (isUrl(step.file)) addUrlOption(step.file);
+  $('selFile').value = step.file;
+  state.step = step;
+  showFile(step.file);
 };
 
 const setRoot = (id) => {
@@ -1800,6 +1858,7 @@ const setRoot = (id) => {
   saveSettings();
   render(true);
   renderDetails();
+  recordStep();
 };
 
 // ---------- Loading files ----------
@@ -1818,9 +1877,11 @@ const showText = (text) => {
   }
   const saved = settings.roots[settings.file];
   const linked = linkedPerson(state.link);   // a person named in the address wins, once
+  const stepped = state.step && state.step.file === settings.file && state.people[state.step.root] ? state.step.root : '';
   state.link = null;
+  state.step = null;
   renderList();
-  setRoot(linked || (state.people[saved] ? saved : state.order[0]));
+  setRoot(linked || stepped || (state.people[saved] ? saved : state.order[0]));
 };
 
 const loadFile = (name) => {
@@ -1943,7 +2004,7 @@ const printTree = () => {
   window.print();
 };
 
-// The Save… and Read me… menus act as soon as their choice changes. In Chrome on Windows,
+// The Save… and Help… menus act as soon as their choice changes. In Chrome on Windows,
 // ↑, ↓ or a letter on a closed menu changes the choice, so a stray key would download or
 // open something. A closed menu takes only the keys that open it or move on.
 const MENU_KEYS = ['Tab', 'Enter', ' ', 'Escape', 'F4'];
@@ -1966,7 +2027,7 @@ const onSaveChange = (event) => {
 const onSettingChange = () => {
   settings.layout = $('selLayout').value;
   settings.color = $('selColor').value;
-  settings.up = Number($('selUp').value);
+  settings[UP] = Number($('selUp').value);
   settings.down = Number($('selDown').value);
   settings.siblings = $('chkSiblings').checked;
   settings.spouses = $('chkSpouses').checked;
@@ -1974,11 +2035,12 @@ const onSettingChange = () => {
   render(true);
 };
 
-const onFileChange = () => {
-  const name = $('selFile').value;
+const showFile = (name) => {
   if (FILES.includes(name) || isUrl(name)) loadFile(name);
   else if (state.localFiles[name]) { settings.file = name; showText(state.localFiles[name]); }
 };
+
+const onFileChange = () => showFile($('selFile').value);
 
 // a file from a web address: added to the File menu and remembered next time.
 // A github.com "blob" page link is turned into its raw file.
@@ -2014,7 +2076,22 @@ const onDragOver = (event) => event.preventDefault();
 // list and details: clicking a person makes them the root
 const onPersonClick = (event) => {
   const el = event.target.closest('[data-id]');
-  if (el) setRoot(el.dataset.id);
+  if (!el) return;
+  closePeople();
+  setRoot(el.dataset.id);
+  window.scrollTo({ top: 0, behavior: 'smooth' });   // on a small screen, back up to the tree
+};
+
+// small screens: the people list shows only while searching
+const openPeople = () => $('people').classList.add('open');
+
+const closePeople = () => {
+  $('people').classList.remove('open');
+  $('inpSearch').blur();   // puts a phone's keyboard away
+};
+
+const onPressOutside = (event) => {
+  if ($('people').classList.contains('open') && !event.target.closest('#people')) closePeople();
 };
 
 // tree: click selects, double-click makes root; a drag is not a click.
@@ -2034,11 +2111,37 @@ const onTreeClick = (event) => {
   if (double && id !== state.rootId) setRoot(id); else selectPerson(id);
 };
 
+const startDrag = ({ x, y }, moved) => {
+  state.drag = { x, y, vx: state.view.x, vy: state.view.y, down: true, moved };
+};
+
+// the distance between two fingers, and the point midway, measured from the chart's corner
+const twoFingers = () => {
+  const [a, b] = [...state.pointers.values()];
+  const box = $('tree').getBoundingClientRect();
+  return {
+    gap: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+    mid: { x: (a.x + b.x) / 2 - box.left, y: (a.y + b.y) / 2 - box.top }
+  };
+};
+
 const onPointerDown = (event) => {
-  state.drag = { x: event.clientX, y: event.clientY, vx: state.view.x, vy: state.view.y, down: true, moved: false };
+  if (event.isPrimary) state.pointers.clear();   // a first finger starts afresh
+  if (state.pointers.size === 2) return;         // a third finger is ignored
+  state.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (state.pointers.size === 2) {
+    state.pinch = { ...twoFingers(), view: { ...state.view } };
+    state.drag.moved = true;                     // so lifting the fingers isn't a click
+  } else {
+    state.pinch = null;
+    startDrag({ x: event.clientX, y: event.clientY }, false);
+  }
 };
 
 const onPointerMove = (event) => {
+  if (!state.pointers.has(event.pointerId)) return;
+  state.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (state.pinch) { onPinch(); return; }
   const d = state.drag;
   if (!d || !d.down) return;
   const dx = event.clientX - d.x, dy = event.clientY - d.y;
@@ -2050,22 +2153,49 @@ const onPointerMove = (event) => {
   applyView();
 };
 
-const onPointerUp = () => {
+const onPointerUp = (event) => {
+  if (!state.pointers.delete(event.pointerId)) return;
+  if (state.pinch) {
+    state.pinch = null;
+    startDrag([...state.pointers.values()][0], true);   // the finger still down goes on dragging
+    return;
+  }
   if (state.drag) state.drag.down = false;
   $('tree').classList.remove('dragging');
+};
+
+const ZOOM_MIN = 0.05, ZOOM_MAX = 4;
+
+// zoom from a view so that the chart point at `from` ends up at `to`
+const zoomView = (view, scale, from, to) => {
+  const k = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, view.k * scale));
+  state.view = {
+    k,
+    x: to.x - (from.x - view.x) * (k / view.k),
+    y: to.y - (from.y - view.y) * (k / view.k)
+  };
+  applyView();
+};
+
+// two fingers: spread or pinch to zoom, move together to pan
+const onPinch = () => {
+  const now = twoFingers();
+  zoomView(state.pinch.view, now.gap / state.pinch.gap, state.pinch.mid, now.mid);
 };
 
 // zoom around the mouse pointer
 const onWheel = (event) => {
   event.preventDefault();
   const box = $('tree').getBoundingClientRect();
-  const mx = event.clientX - box.left, my = event.clientY - box.top;
-  const v = state.view;
-  const k = Math.min(4, Math.max(0.05, v.k * (event.deltaY < 0 ? 1.15 : 1 / 1.15)));
-  v.x = mx - (mx - v.x) * (k / v.k);
-  v.y = my - (my - v.y) * (k / v.k);
-  v.k = k;
-  applyView();
+  const at = { x: event.clientX - box.left, y: event.clientY - box.top };
+  zoomView(state.view, event.deltaY < 0 ? 1.15 : 1 / 1.15, at, at);
+};
+
+// the + and − buttons zoom around the middle of the chart
+const zoomMiddle = (scale) => {
+  const box = $('tree').getBoundingClientRect();
+  const middle = { x: box.width / 2, y: box.height / 2 };
+  zoomView(state.view, scale, middle, middle);
 };
 
 // ---------- Keyboard: arrow keys move around the chart ----------
@@ -2191,12 +2321,16 @@ const init = () => {
   loadSettings();
   state.link = readLink();
   if (state.link) applyLinkSettings(state.link);
+  else if (history.state && !isLocal(history.state.file)) {   // back from another site, or a reload
+    state.step = history.state;
+    settings.file = state.step.file;
+  }
   state.wiki = parseWiki();
   $('svgStyle').textContent = SVG_CSS;
 
   $('selLayout').value = settings.layout;
   $('selColor').value = settings.color;
-  $('selUp').value = settings.up;
+  $('selUp').value = settings[UP];
   $('selDown').value = settings.down;
   $('chkSiblings').checked = settings.siblings;
   $('chkSpouses').checked = settings.spouses;
@@ -2207,6 +2341,8 @@ const init = () => {
   $('btnUrl').addEventListener('click', onUrlClick);
   $('lnkTitle').addEventListener('click', onTitleClick);
   ['selLayout', 'selColor', 'selUp', 'selDown', 'chkSiblings', 'chkSpouses'].forEach((id) => $(id).addEventListener('change', onSettingChange));
+  $('btnZoomOut').addEventListener('click', () => zoomMiddle(1 / 1.3));
+  $('btnZoomIn').addEventListener('click', () => zoomMiddle(1.3));
   $('btnFit').addEventListener('click', fitView);
   if (document.fullscreenEnabled) {
     $('btnFull').addEventListener('click', toggleFullscreen);
@@ -2218,11 +2354,14 @@ const init = () => {
   $('selSave').addEventListener('change', onSaveChange);
   ['selSave', 'selReadme'].forEach((id) => $(id).addEventListener('keydown', onMenuKeyDown));
   $('inpSearch').addEventListener('input', renderList);
+  $('inpSearch').addEventListener('focus', openPeople);
+  document.addEventListener('pointerdown', onPressOutside);
   $('list').addEventListener('click', onPersonClick);
   $('details').addEventListener('click', onPersonClick);
   $('details').addEventListener('click', onBioClick);
   $('details').addEventListener('click', onCopyLink);
   window.addEventListener('hashchange', onHashChange);
+  window.addEventListener('popstate', onPopState);
   $('reader').addEventListener('click', onReaderClick);
   $('btnReaderBack').addEventListener('click', onReaderBack);
   fillReadmeMenu();
@@ -2232,6 +2371,7 @@ const init = () => {
   $('tree').addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
   $('tree').addEventListener('wheel', onWheel, { passive: false });
   document.addEventListener('keydown', onArrowKey);
   $('stage').addEventListener('dragover', onDragOver);

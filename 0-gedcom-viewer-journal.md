@@ -1,5 +1,16 @@
 # GEDCOM Viewer Journal
 
+## 2026-12-25
+
+* **Release 1.7.0 prepared** — version in the page and footer, and the README changelog entry; to be tagged `v1.7.0`
+* **Three generations on small screens** — GEDCOM Viewer 2D starts with 3 ancestor generations instead of 4 at 900 px and narrower, so the names are bigger; each size remembers its own choice (`settings.upSmall`, `UP`)
+* **GEDCOM Viewer 2D on small screens** — at 900 px and narrower the people list no longer fills the page: it drops down from the search box and folds away once someone is picked (`openPeople`, `closePeople`). The toolbar is one row that swipes sideways, and the tree sits above the details. Checked in headless Chrome at phone, tablet and desktop sizes, no script errors; not yet tried on a real phone
+* **Pinch to zoom in GEDCOM Viewer 2D** — two fingers zoom and pan the chart on a phone or tablet (`onPinch`), and + and − buttons beside ⤢ zoom around the middle; the wheel, pinch and buttons share `zoomView`. Checked in headless Chrome with touch and mouse input: 11 checks, no script errors; not yet tried on a real phone
+* **Back and Forward work in GEDCOM Viewer 2D** — each new root is a step in the browser history (`recordStep`, `onPopState`), across files and after a reload. Changing the layout, or only selecting someone, adds no step. Going back to a file opened from the computer after a reload asks for it to be opened again. Checked in headless Chrome: 20 navigation checks, no script errors
+* **Family Tree 2D is now GEDCOM Viewer 2D** — new name in the page title, heading, README and AGENTS.md; the file is still `viewers/family-tree-2d.html`, so Wiki links keep working. The 📄 Read me… menu is now ❓ Help…, and the help line sits beside the title, leaving more room for the tree
+* **Family Tree 3D is now GEDCOM Viewer 3D** — new name in the page title, README and AGENTS.md, and both viewers’ new names in the front page’s description (`index.html` config block and description tag); the file is still `viewers/family-tree-3d.html`
+* **Two Wiki folders renamed** — Family Tree 2D follows `Anne-Bell-Burrage-1893-1983` (was `1890-1983`) and `Maria-del-Pilar-Robert-1919-unknown` (was `-1919`), in `WIKI` and, for Maria, `KOUDACHEFF_FOLDERS`; `revised` updated
+
 ## 2026-12-23
 
 * **Family Tree 2D follows the Wiki to the Koudacheff site** — 162 Kudashev-side Wiki folders moved from the genealogy repo to `koudacheff.github.io`, leaving placeholders. The viewer now has `KOUDACHEFF_FOLDERS`, the list of moved folders, and `wikiPath` / `wikiLink` in place of `WIKI_PATH` / `WIKI_LINK`: a moved person's photo, "Read biography" and "open in Wiki" come from the new site. The reader also opens `koudacheff.github.io` Markdown links in place. A folder that moves later needs adding to the list. Checked headless: Sergei Vladimirovich's photo, biography and Wiki link all point to the new site, with no script errors

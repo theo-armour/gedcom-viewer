@@ -2,21 +2,23 @@
 
 Two family tree viewers for [GEDCOM files](#whats-a-gedcom-file), the standard export format of Ancestry, MyHeritage, Geni, WikiTree and most genealogy programs.
 
-* **[Family Tree 2D](https://theo-armour.github.io/gedcom-viewer/viewers/family-tree-2d.html)** ~ browse a GEDCOM file as a fan, family or tree chart, with links to the Wiki biographies
-* **[Family Tree 3D](https://theo-armour.github.io/gedcom-viewer/viewers/family-tree-3d.html)** ~ see a family as a growing tree, in 3D or flat, and save a tree as one file to share
+* **[GEDCOM Viewer 2D](https://theo-armour.github.io/gedcom-viewer/viewers/family-tree-2d.html)** ~ browse a GEDCOM file as a fan, family or tree chart, with links to the Wiki biographies
+* **[GEDCOM Viewer 3D](https://theo-armour.github.io/gedcom-viewer/viewers/family-tree-3d.html)** ~ see a family as a growing tree, in 3D or flat, and save a tree as one file to share
 
 **Live:** [theo-armour.github.io/gedcom-viewer](https://theo-armour.github.io/gedcom-viewer/) opens this repo in [TooToo](https://github.com/pushme-pullyou/tootoo); the viewers are in [viewers/](viewers/).
 
-## Family Tree 2D
+## GEDCOM Viewer 2D
 
 * Draws a tree around one person: horizontal, vertical or a fan chart of ancestors, with the person's spouses if wanted, and the siblings of the person and every ancestor
 * Family view: a person with each spouse, both sets of parents above and each marriage's children below, and their siblings if wanted
 * Colors each of the four grandparent branches, or male and female
 * Click a person to see their facts, family, notes, pictures and sources, and their line back to the root. Double-click to make them the root
 * Arrow keys move the selection to the nearest box in that direction, in any layout; Enter makes that person the root
-* Reads a person's Wiki biography in a panel over the tree, and the READMEs from the 📄 Read me… menu
+* The browser's Back and Forward buttons step through the people you've made root, across files too
+* Reads a person's Wiki biography in a panel over the tree, and the READMEs from the ❓ Help… menu
 * Search everyone in the file
-* Drag to pan, scroll to zoom
+* Drag to pan; scroll, pinch or use the + and − buttons to zoom
+* On a phone or tablet: the tree comes first, the people list opens when you tap the search box, and the toolbar swipes sideways
 * Full screen: the ⛶ button at the tree's top right, or the F key, shows the tree alone; Esc leaves
 * Shows Wiki portraits in the tree boxes and the fan
 * Links that open the tree on a person, e.g. `#wiki=Ida-Watkins-Shirk-1864-1951` or `#root=@I08@`, with `&layout=`, `&siblings=1`, `&spouses=0` and `&file=` if wanted (no `&file=` means the master tree); "🔗 Copy link" in the details panel makes one
@@ -33,11 +35,11 @@ Or use **🔗 URL…** and paste the web address of a `.ged` file. It's added to
 
 The File menu opens the master tree in my [genealogy repo](https://github.com/theo-armour/genealogy), `GEDCOM-files/armour-genealogy.ged`. It's the only family file offered, because the online-service exports hold details of living people. People with a biography in my [family Wiki](https://theo-armour.github.io/genealogy/) are marked 📖. In the details panel, **Read biography** opens their page over the tree, read straight from the Wiki's GitHub Pages site; links to other biographies open in the same reader, with ← Back. **Open in Wiki ↗** opens the page in the Wiki itself.
 
-The **📄 Read me…** menu opens this README, the [sample files](sample-ged-files/README.md) README and the genealogy repo's [GEDCOM files](https://theo-armour.github.io/genealogy/#GEDCOM-files/README.md) README in the same reader.
+The **❓ Help…** menu opens this README, the [sample files](sample-ged-files/README.md) README and the genealogy repo's [GEDCOM files](https://theo-armour.github.io/genealogy/#GEDCOM-files/README.md) README in the same reader.
 
 The menu also has sample trees from [sample-ged-files/](sample-ged-files/): the Brontës, the Gramps example tree, the Kennedys, the US presidents, the royals of Europe (Royal92) and Shakespeare. Their sources and credits are in that folder's README. The menu is the `FILES` list in `viewers/family-tree-2d.html`. To add a biography, add a line to `WIKI`.
 
-## Family Tree 3D
+## GEDCOM Viewer 3D
 
 * Draws a family as a tree: a trunk, a branch for every child, and leaves and blossom, in 3D you can turn, or flat
 * Starts with my own ancestors, drawn by hand; edit anyone, add photos and relatives, Undo
@@ -68,9 +70,20 @@ People (`INDI`) are joined into families (`FAM`) that name the husband, the wife
 
 ## How it's made
 
-Each viewer is one file in [viewers/](viewers/): plain HTML, CSS and JavaScript, no build step. Family Tree 2D uses no libraries; Family Tree 3D loads Three.js for the 3D view. Hosted on GitHub Pages, with a [TooToo](https://github.com/pushme-pullyou/tootoo) install as the front page.
+Each viewer is one file in [viewers/](viewers/): plain HTML, CSS and JavaScript, no build step. GEDCOM Viewer 2D uses no libraries; GEDCOM Viewer 3D loads Three.js for the 3D view. Hosted on GitHub Pages, with a [TooToo](https://github.com/pushme-pullyou/tootoo) install as the front page.
 
 ## Changelog
+
+### 2026-12-25
+
+* Release 1.7.0
+* New names: GEDCOM Viewer 2D and GEDCOM Viewer 3D, formerly Family Tree 2D and 3D; their web addresses are the same
+* The browser's Back and Forward buttons step through the people you've made root, across files too
+* Pinch to zoom on a phone or tablet, and + and − buttons on the chart
+* Small screens: the tree comes first, the people list opens from the search box, the toolbar is one row that swipes sideways, and the chart starts with three generations of ancestors
+* More room for the chart: the help line sits beside the title, and the toolbar is more compact
+* The Read me… menu is now ❓ Help…
+* Biographies and portraits from the Kudashev side of the family come from the [Koudacheff family site](https://koudacheff.github.io/)
 
 ### 2026-12-22
 
